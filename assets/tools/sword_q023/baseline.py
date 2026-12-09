@@ -1,0 +1,15 @@
+# Q023 frozen user-reviewed baselines, 2026-12-09.
+# Exact PNG bytes, not a new drawing. Python standard library only.
+# Run to restore the two original 32x32 RGBA PNGs.
+from pathlib import Path
+import base64
+
+BASELINES = {
+  "D1": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABx0lEQVR4nO2Xv0sCYRjHP5eu/QFBQY2F0onQIbRUQ7YkbVJLUHsEtTa0NAhBgzQVQgSt1uIS9AvkguiHktEQRpa0REkQFPY0hKZnptTdBdF3u/feu8/3fd7ned47hV9Q7+C4AGQvz2j4DfhyZB5vXw+AvQYK8PDKBlcXNwAodoEBSuHHW1FSx3vW83sHxyV9l5P0XU6mF1YlvL4j7Z3dYjm4XrhlOVDYb4DwygatbS3sbupW4SrhxpUHJ0L2hP4f/g//e/DFMe+nL7MFHtBUeUqFxGjCTHjVThjQVJkZa64Yr9bhvnu4OL+6ua9ngW3L4DUNFDQ6FQSQgZC58C8NRPUjBVSB9yjEknkGTIZDjdMwqh8psWS+eG02HGp8EQU0VfwuBwBdWhOzS5kycz+FQ505AO8JaaiKYsn9xEzVB31uj8wNdZC6PiuOxZJ5/C4HXVpT2dzZpcy3TXwagQL8JHXLQcbB/eszYEzMj20xNQLl8Bznjy/EE4dl8wKaakr4KwzUAzdbTvhY0WS/vXAo6QNrkREamx9shQM4fW6PrEWGOd3dZl/Pcv+aJ54wp8brMhBPHCrBURG/y0Fp17NdPrfHnt8lg94AQ2XDaAa+EWwAAAAASUVORK5CYII=",
+  "B": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB10lEQVR4nMWXz0vbYBjHPxFBPHnfwVuVrYEVPDl/MHYZEiljp0GuOw7Rwuhh4D9Q8FB2cTgohSA6GKMuhw4UB+vAwUShorghOKg9aj1sOwjPDpLSWtfE5H3jFwIhPOHzefO+z0teg1vIo/RzAagfH9BzG3CnmGPUmgagNy6od+8Uc7xe+YyZuMP7uOD1s9Pm9WrxgyxvfJO798fF/+0Y4NrWgDfXXrzPvvpuva1Oi0BQuBYBP/jBV5f93S+GFoGbwpUKhIErEwgLVyIQBR5ZICo8koAKuK/AfPretdulKnhXASuVlMzseIeESjjAfwutVFIA3J29Zo1qOPhMwUx6AKkVRBe8q4C7s2fkSw10wiHAD8mnxTc4RVcLHAK0Yb7UoH87qwUeSOCj+xI7U6F/O6sc7iswMihM5n7zeHUNO1NhiiWl8K5JmKZk376Q4QlbhidskVpBrFRSyvMPRGoF8brDa9ewuXYUCdOUp3MP2T0852S/zhNqfP/VXjqTHiBfauAsjGFnKm37RSSBq/A/R3V+VKsdda0jDwvvEAgKVxkDLkdzeGEQNxzAsFJJcRbGAHhW/hsrHFracGuzylzfz1jhTYGtzWrzwVCv/hNTa4yrfRxlRYfJPw5NoNnYce9xAAAAAElFTkSuQmCC"
+}
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parent
+    for name, encoded in BASELINES.items():
+        (root / (name + "_fixed.png")).write_bytes(base64.b64decode(encoded))
