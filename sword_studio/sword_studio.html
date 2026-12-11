@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>剣工房 v0.3</title>
+<title>剣工房 v0.4</title>
 <style>
 :root {
   color-scheme: dark;
@@ -70,12 +70,12 @@ details .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #guardEditor .controls { margin:8px 0; }
 #guardName { width:100%; min-height:44px; font:inherit; }
 #guardError { color:#ffc1a5; }
-a {color:#f2ce8c} .lampStage {position:relative;width:160px} #lampPin {pointer-events:none;position:absolute;width:14px;height:14px;border:2px solid white;background:#f5ae41;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #412b15} #large.active {touch-action:none;cursor:crosshair} .strip {display:flex;flex-wrap:wrap;gap:8px} .strip canvas {width:64px;height:64px;margin:auto} .paper {background:#f1e5cd;color:#3b302a;padding:18px;border-radius:4px;line-height:1.8} #adventure article {margin:12px 0} #adventure fieldset {margin:10px 0;border:1px solid var(--line)} #adventure button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)} #fireChoices button {flex:1;min-width:0;font-size:14px} #fireChoices button[aria-pressed=true]{border-color:var(--gold)} </style>
+a {color:#f2ce8c} .lampStage {position:relative;width:160px} #lampPin {pointer-events:none;position:absolute;width:14px;height:14px;border:2px solid white;background:#f5ae41;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #412b15} #large.active {touch-action:none;cursor:crosshair} .strip {display:flex;flex-wrap:wrap;gap:8px} .strip canvas {width:64px;height:64px;margin:auto} .paper {background:#f1e5cd;color:#3b302a;padding:18px;border-radius:4px;line-height:1.8} #adventure article {margin:12px 0} #adventure fieldset {margin:10px 0;border:1px solid var(--line)} #adventure button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)} #fireChoices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))} #fireChoices button {min-width:0;font-size:14px} #fireChoices button[aria-pressed=true]{border-color:var(--gold)} </style>
 </head>
 <body>
 <main>
-  <header><h1>剣工房</h1><small>v0.3</small></header>
-  <section class="panel"><h2>炎を宿す</h2><div id="fireChoices" class="strip"></div><button id="removeFire" hidden>炎を外す</button></section>
+  <header><h1>剣工房</h1><small>v0.4</small></header>
+  <section class="panel"><h2>属性から作る</h2><div id="fireChoices" class="strip"></div><button id="removeFire" hidden>属性を外す</button></section>
   <section id="preview" class="panel" aria-label="プレビュー">
     <div class="preview">
       <div><div class="lampStage"><i id="lampPin" hidden></i><canvas id="large" width="32" height="32" class="checker" aria-label="5倍のプレビュー"></canvas></div><small>5倍</small></div>
@@ -884,6 +884,49 @@ const emberColors=['671e24','a92622','e4411f','ff8929','ffda60','fff2b2'].map(
   hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)).concat(255)
 );
 for(const palette of Object.values(palettes)) palette.push(...emberColors);
+// Each motif uses blade-relative coordinates; the border is reserved for steel.
+const elements={
+ water:{name:'水・潮流',typ:'long',width:2,length:1,guard:4,pal:'ice',reach:.93,gem:3.3,
+   colors:['174c78','196798','218cb3','41bada','9eeef1','e2ffff'],
+   mark(u,q,w){const d=Math.abs(q-Math.sin(u*7.2-.4)*w*.48);
+     return d<.7?4:d<1.55?3:q<0?1:2;}},
+ ice:{name:'氷・霜晶',typ:'long',width:2,length:2,guard:9,pal:'ice',reach:.96,gem:3.2,
+   colors:['45447b','6866a4','799dd8','9bc8e8','cceafa','ffffff'],
+   mark(u,q,w){const r=Math.abs(q),branch=(u*3.1%1)*w*1.7;
+     if(r<.75) return 5;
+     if(Math.abs(r-branch)<1.05) return q<0?5:4;
+     return r<branch?(q<0?2:1):0;}},
+ wind:{name:'風・翼紋',typ:'long',width:1,length:2,guard:6,pal:'steel',reach:.86,gem:2.7,
+   colors:['1f504e','287669','379b7e','69bc8b','a8df9c','e4f5c8'],
+   mark(u,q,w){const phase=(u*2.75)%1;
+     if(Math.abs(q+.55*w)<.75) return 2;
+     if(phase>.83) return -1;
+     const d=q/w-(phase*1.75-.82);
+     return Math.abs(d)<.30?5:Math.abs(d)<.8?(d<0?2:3):-1;}},
+ thunder:{name:'雷・稲妻',typ:'great',width:0,length:2,guard:11,pal:'dark',reach:.95,gem:3,
+   colors:['4c365b','73506e','b77841','edaf41','ffdc66','fff5ad'],
+   mark(u,q,w){const phase=u*3.1%1;
+     const path=phase<.76?-1+phase*2.6:1-(phase-.76)*8.3;
+     const d=Math.abs(q-path*w*.76);
+     return d<.85?5:d<1.65?4:d<2.4?2:0;}},
+ earth:{name:'土・地層',typ:'dagger',width:2,length:1,guard:3,pal:'gold',reach:.89,gem:3.6,
+   colors:['67412f','8b5134','a86d40','c88d50','dfb578','f3d39a'],
+   mark(u,q,w){const band=(u*2.65+.14*(q/w)**2)%1;
+     return band<.16?4:band<.39?3:band<.69?2:0;}},
+ rock:{name:'岩・石稜',typ:'great',width:2,length:1,guard:10,pal:'steel',reach:.9,gem:4.3,
+   colors:['393d50','50596a','687486','9198a2','b3bcbf','dbe1dc'],
+   mark(u,q,w){const seam=u<.52 ? (.25-u)*w*2.3 : (u-.76)*w*3;
+     if(Math.abs(q-seam)<.6) return 0;
+     if(q<seam) return u+q/w*.18<.47?4:2;
+     return u-q/w*.25>.46?3:1;}}
+};
+Object.assign(fireProfiles,elements);
+for(const m of Object.values(elements)){
+  m.offset=palettes.steel.length;
+  const ramp=m.colors.map(hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)).concat(255));
+  for(const palette of Object.values(palettes)) palette.push(...ramp);
+}
+
 function withFire(base,s,id) {
   if (!id) return base;
   const model=fireProfiles[id],root=DATA.guardRoots[s.typ];
@@ -893,6 +936,7 @@ function withFire(base,s,id) {
     const {t,q}=cells[i];top=Math.max(top,t);bottom=Math.min(bottom,t);
     if(t>=root-2) widths.set(t,Math.max(widths.get(t)||0,Math.abs(q)));
   });
+  const offset=model.offset??23;
   const end=root+(top-root)*model.reach;
   return base.map((v,i)=>{
     if (!v) return 0;
@@ -901,15 +945,19 @@ function withFire(base,s,id) {
     const jewelDepth=Math.abs(t-root+3)/model.gem+r/(model.gem+.5);
     if(jewelDepth<=1) {
       if(jewelDepth>.72) return q<=0?11:9;
-      if(q===0 && t===root-3+1) return 28;
-      return t<root-4 ? 23 : q>0 ? 24 : 25;
+      if(q===0 && t===root-3+1) return offset+5;
+      return offset+(t<root-4?0:q>0?1:2);
     }
-    if(t<=bottom+3 && r<=1) return t===bottom?7:25;
+    if(t<=bottom+3 && r<=1) return t===bottom?7:offset+2;
     if(t<root-2 || t>=end) return v;
     const progress=(t-root+2)/(end-root+2);
     const taper=Math.min(1,(1-progress)*5);
-    const width=Math.min(model.channel*taper,(widths.get(t)||0)-1.1);
+    const width=Math.min((model.channel??(widths.get(t)||0))*taper,(widths.get(t)||0)-1.1);
     if(width<=0 || r>width) return v;
+    if(model.mark){
+      const shade=model.mark(progress,q,width);
+      return shade<0?v:offset+shade;
+    }
     const path=Math.sin(progress*Math.PI*3.7)*width*.49;
     const dist=Math.abs(q-path);
     if (dist<.6 && (progress<.22 || progress>.52 && progress<.69)) return 28;
@@ -920,7 +968,7 @@ function withFire(base,s,id) {
 }
 function fireSettings(id){
   const m=fireProfiles[id];
-  return {...starter(m.typ),l:'2',w:String(m.width),guard:String(m.guard),grip:'0',deco:'0',pal:'gold'};
+  return {...starter(m.typ),l:String(m.length??2),w:String(m.width),guard:String(m.guard),grip:'0',deco:'0',pal:m.pal??'gold'};
 }
 function syncFire(){
   for(const b of $('fireChoices').children)
