@@ -102,16 +102,21 @@ const emberColors=['671e24','a92622','e4411f','ff8929','ffda60','fff2b2'].map(
 for(const palette of Object.values(palettes)) palette.push(...emberColors);
 // Each motif uses blade-relative coordinates; the border is reserved for steel.
 const elements={
- water:{name:'水・潮流',typ:'long',width:2,length:1,guard:4,pal:'ice',reach:.93,gem:3.3,
-   colors:['174c78','196798','218cb3','41bada','9eeef1','e2ffff'],
-   mark(u,q,w){const d=Math.abs(q-Math.sin(u*7.2-.4)*w*.48);
-     return d<.7?4:d<1.55?3:q<0?1:2;}},
- ice:{name:'氷・霜晶',typ:'long',width:2,length:2,guard:9,pal:'ice',reach:.96,gem:3.2,
-   colors:['45447b','6866a4','799dd8','9bc8e8','cceafa','ffffff'],
-   mark(u,q,w){const r=Math.abs(q),branch=(u*3.1%1)*w*1.7;
-     if(r<.75) return 5;
-     if(Math.abs(r-branch)<1.05) return q<0?5:4;
-     return r<branch?(q<0?2:1):0;}},
+ water:{name:'水・雫刃',typ:'great',width:1,length:1,guard:5,pal:'ice',reach:.97,gem:3.6,
+   colors:['245b7e','22769a','118fa7','37bcbe','89e5d6','e3fff4'],
+   // A pinched throat opens into a single drop, with a broken surface reflection.
+   profile(u){return .48+.52*Math.sin(Math.min(1,u/.72)*Math.PI/2)**2;},
+   mark(u,q,w){const side=q/w,crest=-.62+.72*Math.sin(u*6.6-.65);
+     if(Math.abs(side-crest)<.23 && u>.16 && u<.78) return u>.46 && u<.66?5:4;
+     return side<crest?3:side>crest+.76?0:side>crest+.36?1:2;}},
+ ice:{name:'氷・氷晶',typ:'great',width:1,length:2,guard:9,pal:'ice',reach:.98,gem:3,
+   colors:['244574','487aaf','70abd1','a8daed','d4f3ff','f7ffff'],
+   // One crystal has a wide shoulder and long planes converging at its point.
+   profile(u){return u<.24?.52+2*u:1-(u-.24)*.73;},
+   mark(u,q,w){const ridge=(-.38+.38*u)*w;
+     if(Math.abs(q-ridge)<.65) return 5;
+     if(q<ridge) return u-.15*q/w<.32?3:4;
+     return q/w>1.24-1.05*u?3:q/w>.48-u*.18?0:2;}},
  wind:{name:'風・翼紋',typ:'long',width:1,length:2,guard:6,pal:'steel',reach:.86,gem:2.7,
    colors:['1f504e','287669','379b7e','69bc8b','a8df9c','e4f5c8'],
    mark(u,q,w){const phase=(u*2.75)%1;
@@ -119,12 +124,19 @@ const elements={
      if(phase>.83) return -1;
      const d=q/w-(phase*1.75-.82);
      return Math.abs(d)<.30?5:Math.abs(d)<.8?(d<0?2:3):-1;}},
- thunder:{name:'雷・稲妻',typ:'great',width:0,length:2,guard:11,pal:'dark',reach:.95,gem:3,
-   colors:['4c365b','73506e','b77841','edaf41','ffdc66','fff5ad'],
-   mark(u,q,w){const phase=u*3.1%1;
-     const path=phase<.76?-1+phase*2.6:1-(phase-.76)*8.3;
-     const d=Math.abs(q-path*w*.76);
-     return d<.85?5:d<1.65?4:d<2.4?2:0;}},
+ thunder:{name:'雷・一閃',typ:'great',width:1,length:2,guard:6,pal:'steel',reach:.94,gem:3.4,
+   colors:['273747','394b5b','967339','e4a630','ffdc4e','fff9d1'],
+   // A single hooked flash. The short middle stroke reverses direction along the axis.
+   mark(u,q,w){
+     const x=q/Math.max(1,w),points=[[-.68,0],[.72,.60],[-.58,.44],[.47,1]];
+     let distance=Infinity;
+     for(let i=1;i<points.length;i++){
+       const [ax,ay]=points[i-1],[bx,by]=points[i];
+       const dx=(bx-ax)*w,dy=(by-ay)*34,px=(x-ax)*w,py=(u-ay)*34;
+       const k=Math.max(0,Math.min(1,(px*dx+py*dy)/(dx*dx+dy*dy)));
+       distance=Math.min(distance,Math.hypot(px-k*dx,py-k*dy));
+     }
+     return distance<.70?5:distance<1.42?4:distance<1.85?3:x<-.64?1:0;}},
  earth:{name:'土・地層',typ:'dagger',width:2,length:1,guard:3,pal:'gold',reach:.89,gem:3.6,
    colors:['67412f','8b5134','a86d40','c88d50','dfb578','f3d39a'],
    mark(u,q,w){const band=(u*2.65+.14*(q/w)**2)%1;
@@ -152,11 +164,18 @@ function withFire(base,s,id) {
     const {t,q}=cells[i];top=Math.max(top,t);bottom=Math.min(bottom,t);
     if(t>=root-2) widths.set(t,Math.max(widths.get(t)||0,Math.abs(q)));
   });
+  const maxWidth=Math.max(...widths.values());
   const offset=model.offset??23;
   const end=root+(top-root)*model.reach;
   return base.map((v,i)=>{
     if (!v) return 0;
     const {t,q}=cells[i],r=Math.abs(q);
+    if(model.profile && t>root+1){
+      const u=(t-root)/(top-root);
+      const limit=Math.max(1.4,maxWidth*model.profile(u));
+      if(r>limit+.5) return 0;
+      if(r>=limit-.8) return offset+(q<0?4:0);
+    }
     // Cut a socket into the front of the guard and retain its metal bezel.
     const jewelDepth=Math.abs(t-root+3)/model.gem+r/(model.gem+.5);
     if(jewelDepth<=1) {
@@ -168,7 +187,8 @@ function withFire(base,s,id) {
     if(t<root-2 || t>=end) return v;
     const progress=(t-root+2)/(end-root+2);
     const taper=Math.min(1,(1-progress)*5);
-    const width=Math.min((model.channel??(widths.get(t)||0))*taper,(widths.get(t)||0)-1.1);
+    const section=model.profile?Math.min(widths.get(t)||0,maxWidth*model.profile(Math.max(0,(t-root)/(top-root)))):widths.get(t)||0;
+    const width=Math.min((model.channel??section)*taper,section-1.1);
     if(width<=0 || r>width) return v;
     if(model.mark){
       const shade=model.mark(progress,q,width);
