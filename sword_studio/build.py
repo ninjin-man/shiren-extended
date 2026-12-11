@@ -205,6 +205,8 @@ def build():
  payload={'variants':data,'guardPatches':patches,'patchData':list(patch_data),'editorBodies':editor_bodies,'editorSeeds':editor_seeds,'guardRoots':{typ:spec[0] for typ,spec in TYPES.items()},'rejected':fail,'palettes':PALETTES,'refs':refs,'starters':STARTERS}
  html=(P/'template.html').read_text().replace('/*__DATA__*/',json.dumps(payload,ensure_ascii=False,separators=(',',':')))
  html=html.replace('/*__GUARD_EDITOR__*/',(P/'guard_editor.js').read_text())
+ for name in ['workshop','adventure']:
+  html=html.replace('/*__'+name.upper()+'__*/',(P/(name+'.js')).read_text())
  (P/'sword_studio.html').write_text(html)
  # preview board includes baseline next to sample shapes
  bg=Image.new('RGB',(420,470),'#18212e');dr=ImageDraw.Draw(bg);font=ImageFont.truetype('DejaVuSans.ttf',15)

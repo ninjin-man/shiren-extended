@@ -103,6 +103,29 @@ function walkGuard(solid, seed, value) {
   return visited.size;
 }
 
+// Shade exposed metal from the editable silhouette. Keep the rear edge
+// in shadow and use the front bevel as the visible face of thin wings.
+function shadeGuardMetal(arm, solid, index, edge) {
+  const {x, y, q} = cells[index];
+  const front = [atCell(x+1,y), atCell(x,y-1)];
+  const rear = [atCell(x-1,y), atCell(x,y+1)];
+  const frontExposed = front.some(i => i < 0 || !solid[i]);
+  const rearExposed = rear.some(i => i < 0 || !solid[i]);
+  if (frontExposed && !rearExposed) return q < 0 ? 11 : 10;
+  if (edge) {
+    // A one-pixel-wide ridge can face both directions on the raster.
+    // Leave isolated tips dark and light runs that have adjacent guard metal.
+    const ridge = front.some(i => arm[i]) && rear.some(i => arm[i]);
+    return frontExposed && ridge ? (q < 0 ? 10 : 9) : 7;
+  }
+  const underBevel = front.some(i => arm[i] &&
+    guardNeighbors(i).some(j => j < 0 || !solid[j]));
+  if (underBevel) return q < 0 ? 10 : 9;
+  const nearRear = rear.some(i => arm[i] &&
+    guardNeighbors(i).some(j => j < 0 || !solid[j]));
+  return nearRear ? 8 : 9;
+}
+
 function composeCustom(settings, guard) {
   const key = shapeKey({...settings, guard:0});
   const body = decodeSlots(DATA.variants[key]);
@@ -124,13 +147,12 @@ function composeCustom(settings, guard) {
   const slots = body.slice();
   for (let i=0; i<CELL_COUNT; i++) {
     if (!solid[i]) continue;
-    const {x,y,t,q} = cells[i];
+    const {t,q} = cells[i];
     const edge = guardNeighbors(i).some(j => j<0 || !solid[j]);
     if (body[i] && (!arm[i] || t>=root || Math.abs(q)<=2)) {
       slots[i] = edge ? body[i] : inside[i];
     } else if (arm[i]) {
-      const upperFace = [atCell(x+1,y),atCell(x,y-1)].some(j=>j<0||!arm[j]);
-      slots[i] = edge ? 7 : upperFace ? (q<0 ? 11 : 10) : q>0 ? 8 : 9;
+      slots[i] = shadeGuardMetal(arm,solid,i,edge);
     }
   }
   return {slots, error};
@@ -158,8 +180,11 @@ function drawGuardEditor(settings, slots, error) {
     const {x,y,q}=cells[i];
     const world = translateGuard(i,root);
     const selected = side==='left' ? q<=0 : q>=0;
-    editorCtx.fillStyle = customGuard.pixels.has(i) ? (selected ? '#efd194' : '#b58b58')
-      : slots[world] ? '#52637a' : selected ? '#263c4d' : '#192635';
+    const slot = slots[world];
+    const drawn = customGuard.pixels.has(i)
+      && slot >= 7 && slot <= 11;
+    editorCtx.fillStyle = drawn ? '#' + DATA.palettes[settings.pal][slot-1]
+      : slot ? '#52637a' : selected ? '#344a5c' : '#192635';
     editorCtx.fillRect(x-editFrame.x,y-editFrame.y,1,1);
   }
   putSlots(editorPreview,slots,palettes[settings.pal]);
