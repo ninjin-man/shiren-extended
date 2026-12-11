@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>剣工房 v0.1.1</title>
+<title>剣工房 v0.2</title>
 <style>
 :root {
   color-scheme: dark;
@@ -70,17 +70,18 @@ details .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #guardEditor .controls { margin:8px 0; }
 #guardName { width:100%; min-height:44px; font:inherit; }
 #guardError { color:#ffc1a5; }
-</style>
+a {color:#f2ce8c} .lampStage {position:relative;width:160px} #lampPin {pointer-events:none;position:absolute;width:14px;height:14px;border:2px solid white;background:#f5ae41;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #412b15} #large.active {touch-action:none;cursor:crosshair} .strip {display:flex;flex-wrap:wrap;gap:8px} .strip canvas {width:64px;height:64px;margin:auto} .paper {background:#f1e5cd;color:#3b302a;padding:18px;border-radius:4px;line-height:1.8} #adventure article {margin:12px 0} #adventure fieldset {margin:10px 0;border:1px solid var(--line)} #adventure button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)} </style>
 </head>
 <body>
 <main>
-  <header><h1>剣工房</h1><small>v0.1.1</small></header>
+  <header><h1>剣工房</h1><small>v0.2</small></header>
   <section id="preview" class="panel" aria-label="プレビュー">
     <div class="preview">
-      <div><canvas id="large" width="32" height="32" class="checker" aria-label="5倍のプレビュー"></canvas><small>5倍</small></div>
+      <div><div class="lampStage"><i id="lampPin" hidden></i><canvas id="large" width="32" height="32" class="checker" aria-label="5倍のプレビュー"></canvas></div><small>5倍</small></div>
       <div><canvas id="native" width="32" height="32" class="checker" aria-label="原寸プレビュー"></canvas><small>原寸</small></div>
     </div>
-    <p id="status" class="status" role="status"></p>
+    <details><summary>照明を調整</summary><label><input type="checkbox" id="lampOn"> 可動ライトを使う</label><small>拡大した剣をタップ、またはドラッグして光源を移動</small>
+<label>鍔の断面<select id="sectionShape"><option value="flat">平ら</option><option value="round">丸い</option><option value="ridge">山形</option></select></label></details><p id="status" class="status" role="status"></p>
     <div class="actions">
       <button id="save" class="primary">透過PNG保存</button>
       <button id="showImage" aria-controls="export" aria-expanded="false">保存用画像を表示</button>
@@ -101,6 +102,8 @@ details .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       <button id="reset">この剣種の初期案</button>
     </div>
   </section>
+  <section class="panel"><details><summary>部品を固定して候補を比較</summary>
+<p>残したい部品にチェック</p><div class="strip"><label><input id="lockBlade" type="checkbox" checked>刃</label><label><input id="lockGuard" type="checkbox">鍔</label><label><input id="lockGrip" type="checkbox" checked>柄</label></div><button id="variants">候補を作る</button><div id="proposals" class="strip"></div></details></section>
   <section class="panel" aria-label="鍔の自由設計">
     <label for="savedGuard">自作の鍔</label><select id="savedGuard"></select>
     <p class="muted" id="guardMessage" role="status"></p>
@@ -137,7 +140,8 @@ details .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       <input id="file" type="file" accept="application/json,.json">
     </details>
   </section>
-</main>
+<nav class="panel"><h2>遊べる剣工房</h2><a href="?game=letters">冒険者の手紙</a>　<a href="?game=reforge">一本の剣の旅</a></nav></main>
+<main id="adventure" hidden></main>
 <script>
 const DATA = /*__DATA__*/;
 const typeNames = {long:'長剣', great:'大剣', dagger:'短剣', rapier:'レイピア'};
@@ -291,6 +295,8 @@ function ready(text) {
 }
 
 function render() {
+  syncLamp();
+  $('proposals').replaceChildren();
   const id = ++stamp;
   valid = false;
   ctx.clearRect(0, 0, 32, 32);
@@ -312,7 +318,8 @@ function render() {
   }
   const settings = state();
   if (customGuard) {
-    const {slots,error} = composeCustom(settings,customGuard);
+    const {slots:raw,error} = composeCustom(settings,customGuard);
+    const slots=lightSlots(raw);
     putSlots(ctx,slots,palettes[settings.pal]);
     drawGuardEditor(settings,slots,error);
     if (error) {
@@ -334,6 +341,7 @@ function render() {
     status('この設定の剣を表示できません。' + (DATA.rejected[key] || '設定を確認してください。'), true);
     return;
   }
+  if (lamp.enabled) putSlots(ctx,lightSlots(designSlots(settings)),palettes[settings.pal]);
   ready(typeNames[type] + ' ／ ' + $('guard').selectedOptions[0].text + ' ／ 32×32');
 }
 
@@ -396,7 +404,7 @@ $('random').onclick = () => {
 };
 $('json').onclick = () => {
   if (!valid && !customGuard) return;
-  const design = {version:customGuard ? 2 : 1, mode, ref, settings:state(), ...(customGuard ? {guardEdit:guardJSON()} : {})};
+  const design = {version:customGuard ? 2 : 1, mode, ref, light:lamp, settings:state(), ...(customGuard ? {guardEdit:guardJSON()} : {})};
   const url = URL.createObjectURL(new Blob([JSON.stringify(design, null, 2)], {type:'application/json'}));
   download(url, 'sword_design.json');
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -420,6 +428,9 @@ $('file').onchange = async () => {
     }
     const nextGuard = design.version === 2 ? guardFromJSON(design.guardEdit) : null;
     if (nextGuard && design.mode !== 'new') throw new Error('Invalid custom guard mode');
+    const nextLight = design.light ?? defaultLamp();
+    if (!['round','ridge','flat'].includes(nextLight.section) || typeof nextLight.enabled!=='boolean' || ![nextLight.x,nextLight.y].every(n=>Number.isFinite(n)&&n>=0&&n<=31)) throw new Error('Invalid lamp');
+    lamp={...nextLight};
     customGuard = nextGuard;
     undoGuard = null;
     setState(design.settings);
@@ -434,7 +445,10 @@ $('file').onchange = async () => {
   }
 };
 /*__GUARD_EDITOR__*/
+/*__WORKSHOP__*/
+/*__ADVENTURE__*/
 render();
+openAdventure();
 </script>
 </body>
 </html>
