@@ -75,12 +75,15 @@ def generate(key):
   gem=diamond(et,eq,1.6,1.6)&~edge&~b;paint(gem,17);paint(gem&(Q<0),18)
  if deco:
   paint(g&~b&~edge&(R<=2)&(T>=root-5)&(T<=root-2),17);paint(pom&~edge&(R<=1),17)
- # Continue the same cross-section into the collar. The front of the guard
- # covers the lower part and the outer contour stays one pixel thick.
- socket=g&(T>=root-2)&(T<root)&(R<=min(root_width,4))&~edge
- face=b|socket
- be=b&edge
- bi=b&~be
+ # The blade continues into the hilt at full width. A foreground rim rises
+ # along its sides and covers the shoulders before crossing the center.
+ # Compute both on the diagonal lattice so the face keeps its pixel phase.
+ seat=g&(T>=root-3)&(T<root)&(R<=root_width)&~edge
+ rim_top=root-3+np.clip(R-1,0,4)
+ rim=(b|seat)&(R<=root_width)&(T<=rim_top)
+ face=(b|seat)&~rim
+ bevel=b&~rim&edge
+ interior=face&~edge
  paint(face,6);paint(face&(Q<0),3);paint(face&(Q==0),4);paint(face&(Q==1),5)
  if typ=='great':
   # Keep a readable inner face on the broad blade and retain its bright bevel.
@@ -88,17 +91,21 @@ def generate(key):
   paint(face&(Q>0)&(Q<half-2),5)
  # symmetric geometry of inset; metal highlights are directional.
  if deco==1:
-  rib=bi&mirror(bi)&region(root+3,top-taper//2-2,[(root+3,0),(root+6,1),(top-taper//2-4,1),(top-taper//2-2,0)])
+  rib=interior&region(root+3,top-taper//2-2,[(root+3,0),(root+6,1),(top-taper//2-4,1),(top-taper//2-2,0)])
   paint(rib,19);paint(rib&(Q==0),20)
  elif deco==2:
-  p_end=top-max(5,taper//2); p_start=root+1; p_width=max(1,min(3,half-2))
-  plate=bi&mirror(bi)&region(p_start,p_end,[(p_start,1),(p_start+4,p_width),(p_end-4,p_width),(p_end,0)])
+  p_end=top-max(5,taper//2); p_start=root-3; p_width=max(1,min(3,half-2))
+  plate=interior&region(p_start,p_end,[(p_start,1),(p_start+4,p_width),(p_end-4,p_width),(p_end,0)])
   core=plate&region(p_start+2,p_end-2,[(p_start+2,0),(p_start+4,max(1,p_width-1)),(p_end-4,max(1,p_width-1)),(p_end-2,0)])
   paint(plate,19);paint(plate&(Q<0),20);paint(core,21);paint(core&(Q==0),22)
- paint(be&(Q<0),1);paint(be&(Q>=0),2);paint(b&(T==top),2)
+ paint(rim,9)
+ lip=rim&(T>=rim_top-1)
+ paint(lip&(Q<=0),10);paint(rim&(Q>0)&~lip,8)
+ paint(rim&edge,7)
+ paint(bevel&(Q<0),1);paint(bevel&(Q>=0),2);paint(b&(T==top),2)
  assert np.array_equal(a!=0,f)
  assert np.array_equal(b,mirror(b))
- assert np.array_equal(socket,mirror(socket))
+ assert np.array_equal(face,mirror(face)) and np.array_equal(rim,mirror(rim))
  if deco==1:assert np.array_equal(rib,mirror(rib))
  if deco==2:assert np.array_equal(plate,mirror(plate)) and np.array_equal(core,mirror(core))
  return a,None
