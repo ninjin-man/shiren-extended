@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鍔工房</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;background:#17212d;color:#edf1ef}
+*{box-sizing:border-box}body{margin:0}main{max-width:560px;margin:auto;padding:14px 12px 28px}h1{font-size:24px;margin:0 0 12px}section{background:#202e3d;border:1px solid #405064;border-radius:12px;padding:12px;margin-bottom:12px}
+.preview{display:flex;justify-content:center;align-items:end;gap:16px}canvas,img{image-rendering:pixelated;image-rendering:crisp-edges}.checker{background-color:#93a0b0;background-image:conic-gradient(#7c8999 25%,#93a0b0 0 50%,#7c8999 0 75%,#93a0b0 0);background-size:25% 25%}
+#large{width:192px;height:192px}#native{width:32px;height:32px}small,label{color:#c1ccd4;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:block}select,button{min-height:44px;border:1px solid #647386;border-radius:8px;background:#2b3b4d;color:inherit;font:inherit;padding:8px}select{display:block;width:100%}button{cursor:pointer}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.actions button{flex:1}.primary{background:#e1bb79;color:#242527;border-color:#e1bb79}
+#families{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.family{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px;font-size:14px}.family canvas{width:64px;height:64px}.family[aria-pressed=true]{outline:2px solid #e1bb79;outline-offset:-2px}
+#status{font-size:13px;color:#c1ccd4;margin:8px 0 0}#exportImage{display:block;width:192px;height:192px;margin-top:8px}details summary{min-height:44px;cursor:pointer;padding:10px 0}input{max-width:100%;font:inherit}#message{font-size:13px;color:#f3d28e}button:focus-visible,select:focus-visible{outline:2px solid #e1bb79;outline-offset:2px}[hidden]{display:none!important}
+</style>
+<main>
+<h1>鍔工房</h1>
+<section>
+<div class="preview"><div><canvas class="checker" id="large" width="32" height="32" aria-label="6倍の鍔"></canvas><br><small>6倍・正面</small></div><div><canvas class="checker" id="native" width="32" height="32" aria-label="原寸の鍔"></canvas><br><small>原寸</small></div></div>
+<p id="status" role="status"></p>
+<div class="actions"><button class="primary" id="random">生成する</button><button id="save">透過PNG保存</button></div>
+<button id="showImage" style="margin-top:8px" aria-expanded="false">長押し保存用の画像</button>
+<div id="export" hidden><small>下の画像を長押しして保存できます。</small><img id="exportImage" class="checker" alt="保存用の32×32透過PNG"></div>
+</section>
+<section>
+<div id="families" aria-label="鍔の系統"></div>
+<div class="grid">
+<label for="width">幅<select id="width"><option value="0">短め</option><option value="1" selected>基準</option><option value="2">長め</option></select></label>
+<label for="curve">反り<select id="curve"><option value="0">刃側へ</option><option value="1" selected>基準</option><option value="2">柄側へ</option></select></label>
+<label for="thick">厚み<select id="thick"><option value="0">基準</option><option value="1">厚め</option></select></label>
+<label for="palette">金属<select id="palette"><option value="brass">真鍮</option><option value="silver">銀</option><option value="oldgold">古金</option></select></label>
+</div>
+<div class="actions"><button id="reset">この系統の基準</button></div>
+</section>
+<section>
+<label for="scope">生成する範囲<select id="scope"><option value="family">選んだ系統</option><option value="all">3系統すべて</option></select></label>
+<details><summary>設計の保存・読込</summary><button id="json">設計JSON保存</button><label for="file">設計JSON読込</label><input id="file" type="file" accept=".json,application/json"></details>
+<p id="message" role="status"></p>
+</section>
+</main>
+<script>
+const DATA=/*DATA*/;
+const names={arc:'弧形',wing:'翼形',diamond:'菱端'};
+const $=id=>document.getElementById(id);
+const fields=['width','curve','thick','palette'];
+const ctx=$('large').getContext('2d');
+let family='arc';
+let version=0;
+let loading=0;
+const colors=Object.fromEntries(Object.entries(DATA.palettes).map(([key,hex])=>[
+  key,[[0,0,0,0],...hex.map(h=>[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16),255])]
+]));
+function state(){
+  return {family,...Object.fromEntries(fields.map(key=>[key,$(key).value]))};
+}
+function keyOf(s){return [s.family,s.width,s.curve,s.thick].join(':');}
+function draw(context,encoded,palette){
+  const pixels=context.createImageData(32,32);
+  for(let i=0;i<1024;i++)pixels.data.set(colors[palette][Number(encoded[i])],i*4);
+  context.putImageData(pixels,0,0);
+}
+function hideExport(){
+  $('export').hidden=true;
+  $('showImage').setAttribute('aria-expanded','false');
+}
+function render(){
+  version++;
+  const s=state();
+  draw(ctx,DATA.maps[keyOf(s)],s.palette);
+  const native=$('native').getContext('2d');
+  native.clearRect(0,0,32,32);
+  native.drawImage($('large'),0,0);
+  $('status').textContent=names[family]+' ／ 32×32・透過';
+  for(const button of $('families').children)button.setAttribute('aria-pressed',button.dataset.family===family);
+  hideExport();
+  $('message').textContent='';
+}
+function setState(s){
+  family=s.family;
+  for(const key of fields)$(key).value=String(s[key]);
+  render();
+}
+function reset(f){
+  setState({family:f,width:1,curve:1,thick:0,palette:DATA.defaults[f]});
+}
+for(const [id,name] of Object.entries(names)){
+  const button=document.createElement('button');
+  button.className='family';
+  button.dataset.family=id;
+  const icon=document.createElement('canvas');
+  icon.width=icon.height=32;
+  icon.className='checker';
+  icon.setAttribute('aria-hidden','true');
+  draw(icon.getContext('2d'),DATA.maps[id+':1:1:0'],DATA.defaults[id]);
+  button.append(icon,document.createTextNode(name));
+  button.onclick=()=>reset(id);
+  $('families').append(button);
+}
+for(const key of fields)$(key).onchange=render;
+$('reset').onclick=()=>reset(family);
+$('random').onclick=()=>{
+  const current=DATA.maps[keyOf(state())];
+  const choices=Object.keys(DATA.maps).filter(key=>
+    ($('scope').value==='all'||key.startsWith(family+':'))&&DATA.maps[key]!==current
+  );
+  const [f,width,curve,thick]=choices[Math.floor(Math.random()*choices.length)].split(':');
+  setState({family:f,width,curve,thick,palette:$('palette').value});
+};
+function download(url,name){
+  const link=document.createElement('a');
+  link.href=url;link.download=name;
+  document.body.append(link);link.click();link.remove();
+}
+$('save').onclick=()=>{
+  const s=state();
+  download($('large').toDataURL('image/png'),'guard_'+keyOf(s).replaceAll(':','_')+'_'+s.palette+'.png');
+};
+$('showImage').onclick=()=>{
+  const visible=$('export').hidden;
+  $('exportImage').src=$('large').toDataURL('image/png');
+  $('export').hidden=!visible;
+  $('showImage').setAttribute('aria-expanded',String(visible));
+};
+$('json').onclick=()=>{
+  const data={version:1,kind:'guard',settings:state()};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  download(url,'guard_design.json');
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('file').onchange=async()=>{
+  const file=$('file').files[0];
+  if(!file)return;
+  const request=++loading, displayed=version;
+  try{
+    const data=JSON.parse(await file.text());
+    if(request!==loading||displayed!==version)return;
+    const s=data.settings;
+    if(data.version!==1||data.kind!=='guard'||!s||!Object.hasOwn(names,s.family)||
+      !['width','curve'].every(k=>['0','1','2'].includes(String(s[k])))||
+      !['0','1'].includes(String(s.thick))||!Object.hasOwn(colors,s.palette)||
+      !Object.hasOwn(DATA.maps,keyOf(s)))throw Error('Invalid settings');
+    setState(s);
+    $('message').textContent='設計を読み込みました。';
+  }catch{
+    if(request===loading&&displayed===version)$('message').textContent='この設計JSONを読み込めませんでした。';
+  }finally{
+    if(request===loading)$('file').value='';
+  }
+};
+reset('arc');
+</script>
+</html>

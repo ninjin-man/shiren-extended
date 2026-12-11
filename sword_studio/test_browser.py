@@ -69,10 +69,22 @@ def run():
             page.locator('#reset').tap()
             assert page.locator('#pal').input_value() == starter_palette
 
-        previous = canvas_pixels(large)
-        page.locator('#random').tap()
-        expected = canvas_pixels(large)
-        assert not np.array_equal(expected, previous)
+        for typ, (*shape, palette) in STARTERS.items():
+            page.locator(f'#starters [data-choice="{typ}"]').tap()
+            for guard in range(3,12):
+                page.select_option('#guard',str(guard))
+                l,w,tip,_,grip,deco=shape
+                slots,error=generate((typ,l,w,tip,guard,grip,deco))
+                assert error is None
+                assert np.array_equal(canvas_pixels(large),np.array(image(slots,palette)))
+            previous=canvas_pixels(large)
+            before=page.evaluate("Object.fromEntries(Object.entries(state()).filter(([key])=>key!=='guard'))")
+            page.locator('#randomGuard').tap()
+            after=page.evaluate("Object.fromEntries(Object.entries(state()).filter(([key])=>key!=='guard'))")
+            assert before==after
+            assert not np.array_equal(canvas_pixels(large),previous)
+        page.select_option('#guard','10')
+        expected=canvas_pixels(large)
         page.locator('#showImage').tap()
         assert page.locator('#exportImage').is_visible()
         fallback = page.locator('#exportImage').get_attribute('src').split(',')[1]

@@ -90,6 +90,7 @@ details .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     <div id="starters" class="choices" aria-label="武器種ごとの初期案"></div>
     <div id="controls" class="controls"></div>
     <div class="actions">
+      <button id="randomGuard">鍔だけ変える</button>
       <button id="random">別の組み合わせ</button>
       <button id="reset">この剣種の初期案</button>
     </div>
@@ -119,7 +120,10 @@ const fields = [
   ['l', '刃の長さ', ['短め', '標準', '長め']],
   ['w', '刃の幅', ['細め', '標準', '太め']],
   ['tip', '剣先', ['標準の三角', '長い三角']],
-  ['guard', '鍔', ['直線・端飾り', '刃側湾曲', '柄側湾曲・宝石']],
+  ['guard', '鍔', ['直線・端飾り', '刃側湾曲', '柄側湾曲・宝石',
+    '弧形・刃側', '弧形・標準', '弧形・柄側',
+    '翼形・刃側', '翼形・標準', '翼形・柄側',
+    '菱端・刃側', '菱端・標準', '菱端・柄側']],
   ['grip', '柄', ['革巻き', '平滑・大型柄頭']],
   ['deco', '内部装飾', ['なし', '中央の稜線', '対称の象嵌']],
   ['pal', '配色', {steel:'鋼・緑革', gold:'金・赤革', dark:'黒・赤', ice:'氷色の金属'}]
@@ -157,7 +161,7 @@ function setState(settings) {
   for (const [key] of fields) $(key).value = String(settings[key]);
 }
 
-function paint(context, encoded, palette) {
+function paint(context, encoded, palette, patch) {
   const pixels = context.createImageData(32, 32);
   let offset = 0;
   for (const char of atob(encoded)) {
@@ -168,6 +172,13 @@ function paint(context, encoded, palette) {
     for (let i = 0; i < run; i++) pixels.data.set(color, (offset++) * 4);
   }
   if (offset !== 1024) return false;
+  if (patch !== undefined) {
+    const bytes = atob(patch);
+    for (let i = 0; i < bytes.length; i += 2) {
+      const change = bytes.charCodeAt(i) | (bytes.charCodeAt(i + 1) << 8);
+      pixels.data.set(palette[change & 31], (change >> 5) * 4);
+    }
+  }
   context.putImageData(pixels, 0, 0);
   return true;
 }
@@ -270,12 +281,15 @@ function render() {
   }
   const settings = state();
   const key = shapeKey(settings);
-  const encoded = DATA.variants[key];
-  if (!encoded || !paint(ctx, encoded, palettes[settings.pal])) {
+  const patch = DATA.patchData[DATA.guardPatches[key]];
+  const encoded = patch === undefined
+    ? DATA.variants[key]
+    : DATA.variants[shapeKey({...settings, guard:0})];
+  if (!encoded || !paint(ctx, encoded, palettes[settings.pal], patch)) {
     status('この設定の剣を表示できません。' + (DATA.rejected[key] || '設定を確認してください。'), true);
     return;
   }
-  ready(typeNames[type] + ' ／ 32×32・透過');
+  ready(typeNames[type] + ' ／ ' + $('guard').selectedOptions[0].text + ' ／ 32×32');
 }
 
 function showDesign() {
@@ -310,11 +324,24 @@ $('showImage').onclick = () => {
   setExportVisible($('export').hidden);
 };
 $('reset').onclick = () => { setState(starter(type)); showDesign(); };
+$('randomGuard').onclick = () => {
+  const settings = state();
+  const choices = Array.from($('guard').options, option => option.value).filter(guard =>
+    guard !== settings.guard && hasDesign(shapeKey({...settings, guard}))
+  );
+  if (!choices.length) return;
+  $('guard').value = choices[Math.floor(Math.random() * choices.length)];
+  showDesign();
+};
+function hasDesign(key) {
+  return Object.hasOwn(DATA.variants, key) || Object.hasOwn(DATA.guardPatches, key);
+}
 $('random').onclick = () => {
   const settings = state();
   const current = DATA.variants[shapeKey(settings)];
-  const choices = Object.keys(DATA.variants).filter(key =>
-    key.startsWith(type + ':') && DATA.variants[key] !== current
+  const choices = [...Object.keys(DATA.variants), ...Object.keys(DATA.guardPatches)].filter(key =>
+    key.startsWith(type + ':') && key !== shapeKey(settings)
+    && (current === undefined || DATA.variants[key] !== current)
   );
   const choice = choices[Math.floor(Math.random() * choices.length)].split(':').slice(1);
   shapeFields.forEach((key, i) => { $(key).value = choice[i]; });
@@ -341,7 +368,7 @@ $('file').onchange = async () => {
       || !fields.every(([key, , options]) => Object.keys(options).includes(String(design.settings[key])))) {
       throw new Error('Invalid design');
     }
-    if (design.mode === 'new' && !DATA.variants[shapeKey(design.settings)]) {
+    if (design.mode === 'new' && !hasDesign(shapeKey(design.settings))) {
       throw new Error('Unavailable design');
     }
     setState(design.settings);
