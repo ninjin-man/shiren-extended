@@ -57,7 +57,8 @@ $('large').onpointermove=e=>{if ($('large').hasPointerCapture(e.pointerId)) aimL
 function swordIcon(settings,guard=null,lit=false) {
   const c=document.createElement('canvas');c.width=c.height=32;c.className='checker';
   const slots=guard?composeCustom(settings,guard).slots:designSlots(settings);
-  putSlots(c.getContext('2d'),lit?withFire(lightSlots(slots),settings,fire):slots,palettes[settings.pal]);return c;
+  putSlots(c.getContext('2d'),lit?withFire(lightSlots(slots),settings,fire):slots,palettes[settings.pal]);
+  if(lit) enchantCanvas(c.getContext('2d'),DATA.guardRoots[settings.typ]);return c;
 }
 function bendGuard(source,amount) {
   const pixels=new Set();
@@ -221,3 +222,80 @@ for(const [id,m] of Object.entries(fireProfiles)){
   $('fireChoices').append(b);
 }
 $('removeFire').onclick=()=>{fire=null;showDesign();};
+
+// Positions are fractions of the actual blade length. Distances are measured
+// outward from the nearest cutting edge, so every stroke grows from the metal.
+const spells={
+  flame:{name:'炎',colors:['af3528','f2792b','ffe77b'],strokes:[
+    [[.04,0],[.20,3],[.30,5],[.37,3]],[[.23,0],[.39,2],[.53,5],[.63,4]],[[.59,0],[.74,3],[.86,4]]]},
+  water:{name:'水',colors:['167397','3fc5d1','cffaf0'],strokes:[
+    [[.05,0],[.15,2],[.30,4],[.46,4],[.61,2],[.69,0]],[[.52,0],[.69,2],[.83,3],[.92,2],[.89,1]]]},
+  ice:{name:'氷',colors:['558bb8','a1d7ec','f0fbff'],strokes:[
+    [[.15,0],[.21,3],[.35,5],[.27,1]],[[.43,0],[.50,3],[.65,6],[.54,1]],[[.72,0],[.79,2],[.88,3]]]},
+  wind:{name:'風',colors:['528f78','8bd3af','e1f4cd'],strokes:[
+    [[.04,0],[.16,2],[.33,3],[.46,2],[.55,0]],[[.64,0],[.75,2],[.90,3],[1,3]]]},
+  thunder:{name:'雷',colors:['c28428','ffd348','ffffd7'],strokes:[
+    [[.04,0],[.36,5],[.30,2],[.67,5],[.61,2],[.96,0]],[[.36,5],[.50,7],[.58,7]]]},
+  earth:{name:'土',colors:['855334','c58a4b','f1cd85'],strokes:[
+    [[.06,0],[.13,2],[.26,3],[.31,1]],[[.33,0],[.43,1],[.56,3],[.63,2]],[[.68,0],[.77,2],[.84,1]]]},
+  rock:{name:'岩',colors:['556074','90979e','c8c6b8'],strokes:[
+    [[.12,0],[.11,2],[.19,4],[.29,3],[.30,0]],[[.46,0],[.47,3],[.54,5],[.64,4],[.66,0]],[[.72,0],[.77,2],[.85,1]]]}
+};
+let spell='';
+for(const [id,m] of Object.entries(spells)) $('spell').add(new Option(m.name,id));
+$('spell').onchange=()=>{spell=$('spell').value;render();};
+function enchantCanvas(context,root){
+  if(!spell) return;
+  const {colors,strokes}=spells[spell];
+  const src=context.getImageData(0,0,32,32),edge=new Map();
+  for(const {x,y,t,q} of cells){
+    if(t<root+2 || !src.data[4*(32*y+x)+3]) continue;
+    edge.set(t,Math.min(edge.get(t)??Infinity,q));
+  }
+  const sections=[...edge.keys()].sort((a,b)=>a-b);
+  if(sections.length<2) return;
+  function point([u,d]){
+    const t=sections[Math.round(u*(sections.length-1))],q=edge.get(t)-d*1.6;
+    return [Math.round((31+t+q)/2),Math.round((31-t+q)/2)];
+  }
+  function dot(x,y,shade){
+    if(x<0||x>31||y<0||y>31)return;
+    context.fillStyle='#'+colors[shade];context.fillRect(x,y,1,1);
+  }
+  // Wet film, frost or reflected light follows the metal itself between anchors.
+  for(let n=0;n<sections.length;n++){
+    const u=n/(sections.length-1), t=sections[n], q=edge.get(t);
+    if(u>.94 || (u>.40 && u<.49) || (u>.74 && u<.81)) continue;
+    const x=(31+t+q)/2,y=(31-t+q)/2;
+    dot(x,y,u<.14?2:0);
+    if(spell==='water' && u>.25 && u<.47) dot(x+1,y,1);
+  }
+  for(const stroke of strokes){
+    let [x,y]=point(stroke[0]);
+    dot(x,y,1);
+    for(let j=1;j<stroke.length;j++){
+      const [tx,ty]=point(stroke[j]),dx=tx-x,dy=ty-y;
+      const steps=Math.max(1,Math.abs(dx),Math.abs(dy)),sx=x,sy=y;
+      for(let k=1;k<=steps;k++){
+        const nx=sx+Math.round(dx*k/steps),ny=sy+Math.round(dy*k/steps);
+        // Bridge diagonal steps with one pixel, including the first contact.
+        if(nx!==x && ny!==y) dot(nx,y,spell==='thunder'?1:0);
+        const shade=(j===stroke.length-1 || (spell==='thunder' && j%2))?2:1;
+        if(spell==='rock' || spell==='ice' || spell==='earth'){
+          const boundary=edge.get(nx-ny);
+          // Fill the space back to its socket; stones and crystals have solid bases.
+          if(boundary!==undefined){
+            let fx=nx,fy=ny;
+            while(fx+fy-31<boundary){
+              dot(fx,fy,0);
+              if((fx+fy)%2===0)fx++;else fy++;
+            }
+          }
+        }
+        dot(nx,ny,shade);
+        if(['rock','ice','flame','earth'].includes(spell) && j<stroke.length-1) dot(nx,ny+1,0);
+        [x,y]=[nx,ny];
+      }
+    }
+  }
+}

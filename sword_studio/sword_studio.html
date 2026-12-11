@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>剣工房 v0.4.1</title>
+<title>剣工房 v0.5</title>
 <style>
 :root {
   color-scheme: dark;
@@ -74,15 +74,16 @@ a {color:#f2ce8c} .lampStage {position:relative;width:160px} #lampPin {pointer-e
 </head>
 <body>
 <main>
-  <header><h1>剣工房</h1><small>v0.4.1</small></header>
-  <section class="panel"><h2>属性から作る</h2><div id="fireChoices" class="strip"></div><button id="removeFire" hidden>属性を外す</button></section>
+  <header><h1>剣工房</h1><small>v0.5</small></header>
+  <section class="panel"><details><summary>意匠付きの剣から始める</summary><div id="fireChoices" class="strip"></div><button id="removeFire" hidden>意匠を外す</button></details></section>
   <section id="preview" class="panel" aria-label="プレビュー">
     <div class="preview">
       <div><div class="lampStage"><i id="lampPin" hidden></i><canvas id="large" width="32" height="32" class="checker" aria-label="5倍のプレビュー"></canvas></div><small>5倍</small></div>
       <div><canvas id="native" width="32" height="32" class="checker" aria-label="原寸プレビュー"></canvas><small>原寸</small></div>
     </div>
     <details><summary>照明を調整</summary><label><input type="checkbox" id="lampOn"> 可動ライトを使う</label><small>拡大した剣をタップ、またはドラッグして光源を移動</small>
-<label>鍔の断面<select id="sectionShape"><option value="flat">平ら</option><option value="round">丸い</option><option value="ridge">山形</option></select></label></details><p id="status" class="status" role="status"></p>
+<label>鍔の断面<select id="sectionShape"><option value="flat">平ら</option><option value="round">丸い</option><option value="ridge">山形</option></select></label></details><label for="spell">まとう魔法</label><select id="spell"><option value="">なし</option></select>
+    <p id="status" class="status" role="status"></p>
     <div class="actions">
       <button id="save" class="primary">透過PNG保存</button>
       <button id="showImage" aria-controls="export" aria-expanded="false">保存用画像を表示</button>
@@ -289,6 +290,11 @@ function setExportVisible(visible) {
 }
 
 function ready(text) {
+  enchantCanvas(ctx,mode==='reference'?-8:DATA.guardRoots[type]);
+  if(mode==='new' && customGuard && spell) {
+    editorPreview.clearRect(0,0,32,32);editorPreview.drawImage($('large'),0,0);
+  }
+  if(spell) text+=' ／ '+spells[spell].name+'魔法';
   native.drawImage($('large'), 0, 0);
   valid = true;
   status(text);
@@ -296,7 +302,7 @@ function ready(text) {
 }
 
 function render() {
-  syncLamp();syncFire();
+  $('spell').value=spell;syncLamp();syncFire();
   $('proposals').replaceChildren();
   const id = ++stamp;
   valid = false;
@@ -361,7 +367,7 @@ function download(url, name) {
 }
 
 function png() {
-  return mode === 'reference' ? DATA.refs[ref] : $('large').toDataURL('image/png');
+  return mode === 'reference' && !spell ? DATA.refs[ref] : $('large').toDataURL('image/png');
 }
 
 $('save').onclick = () => {
@@ -405,7 +411,7 @@ $('random').onclick = () => {
 };
 $('json').onclick = () => {
   if (!valid && !customGuard) return;
-  const design = {version:customGuard ? 2 : 1, mode, ref, fire, light:lamp, settings:state(), ...(customGuard ? {guardEdit:guardJSON()} : {})};
+  const design = {version:customGuard ? 2 : 1, mode, ref, fire, spell, light:lamp, settings:state(), ...(customGuard ? {guardEdit:guardJSON()} : {})};
   const url = URL.createObjectURL(new Blob([JSON.stringify(design, null, 2)], {type:'application/json'}));
   download(url, 'sword_design.json');
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -432,7 +438,9 @@ $('file').onchange = async () => {
     const nextLight = design.light ?? defaultLamp();
     if (!['round','ridge','flat'].includes(nextLight.section) || typeof nextLight.enabled!=='boolean' || ![nextLight.x,nextLight.y].every(n=>Number.isFinite(n)&&n>=0&&n<=31)) throw new Error('Invalid lamp');
     if(design.fire!=null && !Object.hasOwn(fireProfiles,design.fire)) throw new Error('Invalid motif');
-    fire=design.fire??null;
+    const nextSpell=design.spell??'';
+    if(nextSpell!=='' && !Object.hasOwn(spells,nextSpell)) throw new Error('Invalid spell');
+    spell=nextSpell;fire=design.fire??null;
     lamp={...nextLight};
     customGuard = nextGuard;
     undoGuard = null;
@@ -841,7 +849,8 @@ $('large').onpointermove=e=>{if ($('large').hasPointerCapture(e.pointerId)) aimL
 function swordIcon(settings,guard=null,lit=false) {
   const c=document.createElement('canvas');c.width=c.height=32;c.className='checker';
   const slots=guard?composeCustom(settings,guard).slots:designSlots(settings);
-  putSlots(c.getContext('2d'),lit?withFire(lightSlots(slots),settings,fire):slots,palettes[settings.pal]);return c;
+  putSlots(c.getContext('2d'),lit?withFire(lightSlots(slots),settings,fire):slots,palettes[settings.pal]);
+  if(lit) enchantCanvas(c.getContext('2d'),DATA.guardRoots[settings.typ]);return c;
 }
 function bendGuard(source,amount) {
   const pixels=new Set();
@@ -1005,6 +1014,83 @@ for(const [id,m] of Object.entries(fireProfiles)){
   $('fireChoices').append(b);
 }
 $('removeFire').onclick=()=>{fire=null;showDesign();};
+
+// Positions are fractions of the actual blade length. Distances are measured
+// outward from the nearest cutting edge, so every stroke grows from the metal.
+const spells={
+  flame:{name:'炎',colors:['af3528','f2792b','ffe77b'],strokes:[
+    [[.04,0],[.20,3],[.30,5],[.37,3]],[[.23,0],[.39,2],[.53,5],[.63,4]],[[.59,0],[.74,3],[.86,4]]]},
+  water:{name:'水',colors:['167397','3fc5d1','cffaf0'],strokes:[
+    [[.05,0],[.15,2],[.30,4],[.46,4],[.61,2],[.69,0]],[[.52,0],[.69,2],[.83,3],[.92,2],[.89,1]]]},
+  ice:{name:'氷',colors:['558bb8','a1d7ec','f0fbff'],strokes:[
+    [[.15,0],[.21,3],[.35,5],[.27,1]],[[.43,0],[.50,3],[.65,6],[.54,1]],[[.72,0],[.79,2],[.88,3]]]},
+  wind:{name:'風',colors:['528f78','8bd3af','e1f4cd'],strokes:[
+    [[.04,0],[.16,2],[.33,3],[.46,2],[.55,0]],[[.64,0],[.75,2],[.90,3],[1,3]]]},
+  thunder:{name:'雷',colors:['c28428','ffd348','ffffd7'],strokes:[
+    [[.04,0],[.36,5],[.30,2],[.67,5],[.61,2],[.96,0]],[[.36,5],[.50,7],[.58,7]]]},
+  earth:{name:'土',colors:['855334','c58a4b','f1cd85'],strokes:[
+    [[.06,0],[.13,2],[.26,3],[.31,1]],[[.33,0],[.43,1],[.56,3],[.63,2]],[[.68,0],[.77,2],[.84,1]]]},
+  rock:{name:'岩',colors:['556074','90979e','c8c6b8'],strokes:[
+    [[.12,0],[.11,2],[.19,4],[.29,3],[.30,0]],[[.46,0],[.47,3],[.54,5],[.64,4],[.66,0]],[[.72,0],[.77,2],[.85,1]]]}
+};
+let spell='';
+for(const [id,m] of Object.entries(spells)) $('spell').add(new Option(m.name,id));
+$('spell').onchange=()=>{spell=$('spell').value;render();};
+function enchantCanvas(context,root){
+  if(!spell) return;
+  const {colors,strokes}=spells[spell];
+  const src=context.getImageData(0,0,32,32),edge=new Map();
+  for(const {x,y,t,q} of cells){
+    if(t<root+2 || !src.data[4*(32*y+x)+3]) continue;
+    edge.set(t,Math.min(edge.get(t)??Infinity,q));
+  }
+  const sections=[...edge.keys()].sort((a,b)=>a-b);
+  if(sections.length<2) return;
+  function point([u,d]){
+    const t=sections[Math.round(u*(sections.length-1))],q=edge.get(t)-d*1.6;
+    return [Math.round((31+t+q)/2),Math.round((31-t+q)/2)];
+  }
+  function dot(x,y,shade){
+    if(x<0||x>31||y<0||y>31)return;
+    context.fillStyle='#'+colors[shade];context.fillRect(x,y,1,1);
+  }
+  // Wet film, frost or reflected light follows the metal itself between anchors.
+  for(let n=0;n<sections.length;n++){
+    const u=n/(sections.length-1), t=sections[n], q=edge.get(t);
+    if(u>.94 || (u>.40 && u<.49) || (u>.74 && u<.81)) continue;
+    const x=(31+t+q)/2,y=(31-t+q)/2;
+    dot(x,y,u<.14?2:0);
+    if(spell==='water' && u>.25 && u<.47) dot(x+1,y,1);
+  }
+  for(const stroke of strokes){
+    let [x,y]=point(stroke[0]);
+    dot(x,y,1);
+    for(let j=1;j<stroke.length;j++){
+      const [tx,ty]=point(stroke[j]),dx=tx-x,dy=ty-y;
+      const steps=Math.max(1,Math.abs(dx),Math.abs(dy)),sx=x,sy=y;
+      for(let k=1;k<=steps;k++){
+        const nx=sx+Math.round(dx*k/steps),ny=sy+Math.round(dy*k/steps);
+        // Bridge diagonal steps with one pixel, including the first contact.
+        if(nx!==x && ny!==y) dot(nx,y,spell==='thunder'?1:0);
+        const shade=(j===stroke.length-1 || (spell==='thunder' && j%2))?2:1;
+        if(spell==='rock' || spell==='ice' || spell==='earth'){
+          const boundary=edge.get(nx-ny);
+          // Fill the space back to its socket; stones and crystals have solid bases.
+          if(boundary!==undefined){
+            let fx=nx,fy=ny;
+            while(fx+fy-31<boundary){
+              dot(fx,fy,0);
+              if((fx+fy)%2===0)fx++;else fy++;
+            }
+          }
+        }
+        dot(nx,ny,shade);
+        if(['rock','ice','flame','earth'].includes(spell) && j<stroke.length-1) dot(nx,ny+1,0);
+        [x,y]=[nx,ny];
+      }
+    }
+  }
+}
 
 // Each commission names the two qualities the owner will notice on the journey.
 const stories={

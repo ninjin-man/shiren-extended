@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>剣工房 v0.4.1</title>
+<title>剣工房 v0.5</title>
 <style>
 :root {
   color-scheme: dark;
@@ -74,15 +74,16 @@ a {color:#f2ce8c} .lampStage {position:relative;width:160px} #lampPin {pointer-e
 </head>
 <body>
 <main>
-  <header><h1>剣工房</h1><small>v0.4.1</small></header>
-  <section class="panel"><h2>属性から作る</h2><div id="fireChoices" class="strip"></div><button id="removeFire" hidden>属性を外す</button></section>
+  <header><h1>剣工房</h1><small>v0.5</small></header>
+  <section class="panel"><details><summary>意匠付きの剣から始める</summary><div id="fireChoices" class="strip"></div><button id="removeFire" hidden>意匠を外す</button></details></section>
   <section id="preview" class="panel" aria-label="プレビュー">
     <div class="preview">
       <div><div class="lampStage"><i id="lampPin" hidden></i><canvas id="large" width="32" height="32" class="checker" aria-label="5倍のプレビュー"></canvas></div><small>5倍</small></div>
       <div><canvas id="native" width="32" height="32" class="checker" aria-label="原寸プレビュー"></canvas><small>原寸</small></div>
     </div>
     <details><summary>照明を調整</summary><label><input type="checkbox" id="lampOn"> 可動ライトを使う</label><small>拡大した剣をタップ、またはドラッグして光源を移動</small>
-<label>鍔の断面<select id="sectionShape"><option value="flat">平ら</option><option value="round">丸い</option><option value="ridge">山形</option></select></label></details><p id="status" class="status" role="status"></p>
+<label>鍔の断面<select id="sectionShape"><option value="flat">平ら</option><option value="round">丸い</option><option value="ridge">山形</option></select></label></details><label for="spell">まとう魔法</label><select id="spell"><option value="">なし</option></select>
+    <p id="status" class="status" role="status"></p>
     <div class="actions">
       <button id="save" class="primary">透過PNG保存</button>
       <button id="showImage" aria-controls="export" aria-expanded="false">保存用画像を表示</button>
@@ -289,6 +290,11 @@ function setExportVisible(visible) {
 }
 
 function ready(text) {
+  enchantCanvas(ctx,mode==='reference'?-8:DATA.guardRoots[type]);
+  if(mode==='new' && customGuard && spell) {
+    editorPreview.clearRect(0,0,32,32);editorPreview.drawImage($('large'),0,0);
+  }
+  if(spell) text+=' ／ '+spells[spell].name+'魔法';
   native.drawImage($('large'), 0, 0);
   valid = true;
   status(text);
@@ -296,7 +302,7 @@ function ready(text) {
 }
 
 function render() {
-  syncLamp();syncFire();
+  $('spell').value=spell;syncLamp();syncFire();
   $('proposals').replaceChildren();
   const id = ++stamp;
   valid = false;
@@ -361,7 +367,7 @@ function download(url, name) {
 }
 
 function png() {
-  return mode === 'reference' ? DATA.refs[ref] : $('large').toDataURL('image/png');
+  return mode === 'reference' && !spell ? DATA.refs[ref] : $('large').toDataURL('image/png');
 }
 
 $('save').onclick = () => {
@@ -405,7 +411,7 @@ $('random').onclick = () => {
 };
 $('json').onclick = () => {
   if (!valid && !customGuard) return;
-  const design = {version:customGuard ? 2 : 1, mode, ref, fire, light:lamp, settings:state(), ...(customGuard ? {guardEdit:guardJSON()} : {})};
+  const design = {version:customGuard ? 2 : 1, mode, ref, fire, spell, light:lamp, settings:state(), ...(customGuard ? {guardEdit:guardJSON()} : {})};
   const url = URL.createObjectURL(new Blob([JSON.stringify(design, null, 2)], {type:'application/json'}));
   download(url, 'sword_design.json');
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -432,7 +438,9 @@ $('file').onchange = async () => {
     const nextLight = design.light ?? defaultLamp();
     if (!['round','ridge','flat'].includes(nextLight.section) || typeof nextLight.enabled!=='boolean' || ![nextLight.x,nextLight.y].every(n=>Number.isFinite(n)&&n>=0&&n<=31)) throw new Error('Invalid lamp');
     if(design.fire!=null && !Object.hasOwn(fireProfiles,design.fire)) throw new Error('Invalid motif');
-    fire=design.fire??null;
+    const nextSpell=design.spell??'';
+    if(nextSpell!=='' && !Object.hasOwn(spells,nextSpell)) throw new Error('Invalid spell');
+    spell=nextSpell;fire=design.fire??null;
     lamp={...nextLight};
     customGuard = nextGuard;
     undoGuard = null;
