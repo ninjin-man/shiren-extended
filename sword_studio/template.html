@@ -1,25 +1,361 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>剣工房 v0.1</title><style>
-:root{color-scheme:dark;--bg:#121822;--panel:#1d2634;--line:#374252;--fg:#eef2f5;--muted:#aebac8;--gold:#e8bf78}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}main{max-width:720px;margin:auto;padding:16px 14px 36px}header{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:24px;margin:0;letter-spacing:.05em}small,.muted{color:var(--muted);font-size:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}h2{font-size:15px;margin:0 0 12px}.preview{display:flex;gap:14px;align-items:end;justify-content:center;flex-wrap:wrap}.checker{background-color:#9ba7b7;background-image:conic-gradient(#778597 25%,#9ba7b7 0 50%,#778597 0 75%,#9ba7b7 0);background-size:25% 25%;border-radius:4px}canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}#large{width:224px;height:224px;max-width:100%;object-fit:contain}#native{width:32px;height:32px}label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}select,button{font:inherit;color:var(--fg);border:1px solid #465469;background:#263346;border-radius:9px;min-height:44px;padding:8px 10px}select{width:100%;font-size:16px}button{cursor:pointer}button:disabled{opacity:.45}button.primary{background:var(--gold);color:#24201b;border-color:var(--gold);font-weight:700}.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}.status{font-size:13px;color:var(--muted);min-height:2.5em;margin:10px 0 0}.status.bad{color:#ffb3a7}.reference{display:flex;gap:8px;flex-wrap:wrap}.ref{padding:6px 8px;min-width:69px;font-size:11px;display:flex;align-items:center;flex-direction:column;gap:4px}.ref img{width:48px;height:48px;image-rendering:pixelated}.ref[aria-pressed=true]{border:2px solid var(--gold)}#exportImage{max-width:100%;image-rendering:pixelated;width:192px;height:192px}.pale{color:var(--gold)}details summary{cursor:pointer;font-size:14px}#file{max-width:100%;font-size:13px}@media(max-width:340px){main{padding:10px}.panel{padding:10px}.controls{gap:8px}#large{width:192px;height:192px}}
-</style></head><body><main><header><div><h1>剣工房</h1><small>32×32 / オリジナル武器設計</small></div><small>v0.1 試作</small></header>
-<section class="panel"><div class="preview"><div><canvas id="large" width="32" height="32" class="checker" aria-label="拡大プレビュー"></canvas><small>7倍表示</small></div><div><canvas id="native" class="checker" width="32" height="32" aria-label="原寸プレビュー"></canvas><small>原寸</small></div></div><p id="status" class="status" role="status"></p><div class="actions"><button id="save" class="primary">透過PNG保存</button><button id="new">新規生成</button></div><div id="export" hidden><p class="muted">iPhoneで保存できない場合は、下の画像を長押しして保存。</p><img id="exportImage" class="checker" alt="保存用32×32 PNG"></div></section>
-<section class="panel"><h2>基準画像（変更せず表示）</h2><div id="refs" class="reference"></div><p class="muted">基準画像は研究時のPNGそのもの。下の設定を変えると新規設計に切り替わります。</p></section>
-<section class="panel"><h2>新規設計</h2><div id="controls" class="controls"></div><div class="actions"><button id="random">別の組み合わせ</button><button id="reset">標準に戻す</button><button id="json">設計JSON保存</button></div><div class="actions"><label>設計JSON読込<input id="file" type="file" accept="application/json,.json"></label></div></section>
-<section class="panel"><details><summary>描画規則・試作の制限</summary><p class="muted">鍔基準の中心軸、左右対称の外形・内部意匠、三角の先端、連結と穴の検査。Pythonで計算済みの画素配置をブラウザで展開。配色はパレットで切替。数値合格は見た目の合格を保証しません。属性エフェクト、任意の座標編集、実物大立体検査は未対応。基準画像の編集ではなく、数値設計から別の剣を生成します。</p></details></section></main>
-<script>const DATA=/*__DATA__*/;
-const fields=[['typ','武器種別',[['long','長剣'],['great','大剣'],['dagger','短剣'],['rapier','レイピア']]],['l','刃の長さ',[[0,'短め'],[1,'標準'],[2,'長め']]],['w','刃の幅',[[0,'細め'],[1,'標準'],[2,'太め']]],['tip','剣先',[[0,'標準の三角'],[1,'長い三角']]],['guard','鍔',[[0,'直線・端飾り'],[1,'刃側湾曲'],[2,'柄側湾曲・宝石']]],['grip','柄',[[0,'革巻き'],[1,'平滑・大型柄頭']]],['deco','内部装飾',[[0,'なし'],[1,'中央の稜線'],[2,'対称の象嵌']]],['pal','配色',[['steel','鋼・緑革'],['gold','金・赤革'],['dark','黒・赤'],['ice','氷色の金属']]]];
-const initial={typ:'long',l:'1',w:'1',tip:'1',guard:'1',grip:'0',deco:'0',pal:'steel'};let mode='reference',ref='Q044',stamp=0,valid=false;const $=id=>document.getElementById(id), ctx=$('large').getContext('2d',{willReadFrequently:true});
-for(const [k,name,opts] of fields){const d=document.createElement('div');const label=document.createElement('label');label.htmlFor=k;label.textContent=name;const s=document.createElement('select');s.id=k;for(const [value,txt] of opts){const o=document.createElement('option');o.value=value;o.textContent=txt;s.append(o)}s.value=initial[k];s.addEventListener('change',()=>{mode='new';render()});d.append(label,s);$('controls').append(d)}
-const names={Q044:'魔剣 Q044',Q042_01:'鋼剣 Q042',Q042_02:'宝剣 Q042',Q027_D1:'長剣 Q027',Q027_B:'宝飾 Q027',Q027_ornate:'装飾 Q027'};
-for(const [k,src] of Object.entries(DATA.refs)){const b=document.createElement('button');b.className='ref';b.dataset.ref=k;const img=document.createElement('img');img.src=src;img.className='checker';img.alt='';b.append(img,document.createTextNode(names[k]));b.onclick=()=>{mode='reference';ref=k;render()};$('refs').append(b)}
-function state(){return Object.fromEntries(fields.map(([k])=>[k,$(k).value]))}function key(s){return fields.slice(0,7).map(([k])=>s[k]).join(':')}
-function sync(){ $('native').getContext('2d').clearRect(0,0,32,32);$('native').getContext('2d').drawImage($('large'),0,0);$('save').disabled=!valid;$('json').disabled=!valid;$('export').hidden=true;document.querySelectorAll('.ref').forEach(b=>b.setAttribute('aria-pressed',mode==='reference'&&b.dataset.ref===ref)) }
-function status(t,bad=false){$('status').textContent=t;$('status').classList.toggle('bad',bad)}
-function render(){const id=++stamp;ctx.clearRect(0,0,32,32);valid=false;sync();if(mode==='reference'){const img=new Image();img.onload=()=>{if(id!==stamp)return;ctx.drawImage(img,0,0);valid=true;status(names[ref]+'｜保存済みの基準画像');sync()};img.onerror=()=>status('基準画像の読み込み失敗',true);img.src=DATA.refs[ref];return}const s=state(),k=key(s),encoded=DATA.variants[k];if(!encoded){status('この組み合わせは形状検査に不合格：'+(DATA.rejected[k]||'未収録')+'。設定を変更してください。',true);return}const pal=[[0,0,0,0],...DATA.palettes[s.pal].map(h=>[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16),255])];const im=ctx.createImageData(32,32);let p=0;for(const ch of atob(encoded)){const v=ch.charCodeAt(0),c=pal[v&31],n=(v>>5)+1;for(let i=0;i<n;i++){im.data.set(c,p*4);p++}}if(p!==1024){status('画素データの破損',true);return}ctx.putImageData(im,0,0);valid=true;status('形状検査済み｜32×32・透過・目視評価は未実施');sync()}
-function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}
-$('save').onclick=()=>{if(!valid)return;const url=$('large').toDataURL('image/png');$('exportImage').src=url;$('export').hidden=false;download(url,(mode==='reference'?ref:'sword_'+key(state()).replaceAll(':','_'))+'.png')};
-$('new').onclick=()=>{mode='new';render()};
-$('reset').onclick=()=>{for(const [k,v] of Object.entries(initial))$(k).value=v;mode='new';render()};
-$('random').onclick=()=>{const s=state();const choices=Object.keys(DATA.variants).filter(k=>k.startsWith(s.typ+':'));const k=choices[Math.floor(Math.random()*choices.length)].split(':');fields.slice(0,7).forEach(([n],i)=>$(n).value=k[i]);mode='new';render()};
-$('json').onclick=()=>{if(!valid)return;const obj={version:1,mode,ref,settings:state()};const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));download(url,'sword_design.json');setTimeout(()=>URL.revokeObjectURL(url),1000)};
-$('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;const obj=JSON.parse(await f.text());if(obj.version!==1||!['new','reference'].includes(obj.mode)||!obj.settings||!DATA.refs[obj.ref])throw Error();for(const [k,,opts] of fields){if(!opts.some(([v])=>String(v)===String(obj.settings[k])))throw Error()}for(const [k] of fields)$(k).value=String(obj.settings[k]);mode=obj.mode;ref=obj.ref;render()}catch(e){status('対応する設計JSONではありません。現在の設定は維持しています。',true)}finally{$('file').value=''}};render();
-</script></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>剣工房 v0.1.1</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #121822;
+  --panel: #1d2634;
+  --line: #465469;
+  --fg: #eef2f5;
+  --muted: #b9c4d1;
+  --gold: #e8bf78;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+}
+main { max-width: 640px; margin: auto; padding: 14px 12px max(28px, env(safe-area-inset-bottom)); }
+header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+h1 { margin: 0; font-size: 24px; letter-spacing: .05em; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+small, .muted { color: var(--muted); font-size: 12px; }
+.panel { background: var(--panel); border: 1px solid #374252; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.preview { display: flex; justify-content: center; align-items: end; gap: 12px; }
+.checker {
+  background-color: #9ba7b7;
+  background-image: conic-gradient(#778597 25%, #9ba7b7 0 50%, #778597 0 75%, #9ba7b7 0);
+  background-size: 25% 25%;
+  border-radius: 3px;
+}
+canvas, .pixel { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
+#large { width: 160px; height: 160px; }
+#native { width: 32px; height: 32px; }
+label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+select, button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #263346;
+  color: var(--fg);
+  padding: 7px 9px;
+  font: inherit;
+}
+select { width: 100%; min-width: 0; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; }
+button.primary { background: var(--gold); color: #24201b; border-color: var(--gold); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.controls, .actions, .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.actions { margin-top: 8px; }
+.choices { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 10px; }
+.choice { min-width: 0; display: grid; justify-items: center; gap: 4px; padding: 4px 1px; font-size: 12px; }
+.choice[aria-pressed=true] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.choice img, .choice canvas { width: 32px; height: 32px; }
+.status { margin: 6px 0 0; min-height: 1.5em; color: var(--muted); font-size: 13px; }
+.status.bad { color: #ffb3a7; }
+#exportImage { width: 192px; height: 192px; }
+details > summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-size: 15px; }
+details .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#file { display: block; width: 100%; min-height: 44px; margin-top: 4px; font: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>剣工房</h1><small>v0.1.1</small></header>
+  <section id="preview" class="panel" aria-label="プレビュー">
+    <div class="preview">
+      <div><canvas id="large" width="32" height="32" class="checker" aria-label="5倍のプレビュー"></canvas><small>5倍</small></div>
+      <div><canvas id="native" width="32" height="32" class="checker" aria-label="原寸プレビュー"></canvas><small>原寸</small></div>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <div class="actions">
+      <button id="save" class="primary">透過PNG保存</button>
+      <button id="showImage" aria-controls="export" aria-expanded="false">保存用画像を表示</button>
+    </div>
+    <div id="export" hidden>
+      <p class="muted">iPhoneではこの画像を長押しして保存します。</p>
+      <img id="exportImage" class="checker pixel" alt="長押しで保存できる32×32の剣">
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="editHeading">
+    <h2 id="editHeading">剣の設計</h2>
+    <div id="starters" class="choices" aria-label="武器種ごとの初期案"></div>
+    <div id="controls" class="controls"></div>
+    <div class="actions">
+      <button id="random">別の組み合わせ</button>
+      <button id="reset">この剣種の初期案</button>
+    </div>
+  </section>
+  <section class="panel">
+    <details id="references">
+      <summary>基準画像を表示</summary>
+      <div id="refs" class="choices"></div>
+      <p class="muted">初期案や設定を選ぶと、新規の剣が表示されます。</p>
+    </details>
+    <details>
+      <summary>設計JSONの保存・読込</summary>
+      <button id="json">設計JSON保存</button>
+      <label for="file">設計JSONを読み込む</label>
+      <input id="file" type="file" accept="application/json,.json">
+    </details>
+  </section>
+</main>
+<script>
+const DATA = /*__DATA__*/;
+const typeNames = {long:'長剣', great:'大剣', dagger:'短剣', rapier:'レイピア'};
+const referenceNames = {
+  Q044:'魔剣 Q044', Q042_01:'鋼剣 Q042', Q042_02:'宝剣 Q042',
+  Q027_D1:'長剣 Q027', Q027_B:'宝飾 Q027', Q027_ornate:'装飾 Q027'
+};
+const fields = [
+  ['l', '刃の長さ', ['短め', '標準', '長め']],
+  ['w', '刃の幅', ['細め', '標準', '太め']],
+  ['tip', '剣先', ['標準の三角', '長い三角']],
+  ['guard', '鍔', ['直線・端飾り', '刃側湾曲', '柄側湾曲・宝石']],
+  ['grip', '柄', ['革巻き', '平滑・大型柄頭']],
+  ['deco', '内部装飾', ['なし', '中央の稜線', '対称の象嵌']],
+  ['pal', '配色', {steel:'鋼・緑革', gold:'金・赤革', dark:'黒・赤', ice:'氷色の金属'}]
+];
+const shapeFields = fields.slice(0, -1).map(([key]) => key);
+const palettes = Object.fromEntries(Object.entries(DATA.palettes).map(([key, colors]) => [
+  key, [[0, 0, 0, 0], ...colors.map(hex => [
+    parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4), 16), 255
+  ])]
+]));
+const $ = id => document.getElementById(id);
+const ctx = $('large').getContext('2d');
+const native = $('native').getContext('2d');
+let type = 'long';
+let mode = 'reference';
+let ref = 'Q044';
+let stamp = 0;
+let valid = false;
+let fileLoad = 0;
+
+function state() {
+  return {typ:type, ...Object.fromEntries(fields.map(([key]) => [key, $(key).value]))};
+}
+
+function shapeKey(settings) {
+  return [settings.typ, ...shapeFields.map(key => settings[key])].join(':');
+}
+
+function starter(typ) {
+  return {typ, ...Object.fromEntries(fields.map(([key], i) => [key, String(DATA.starters[typ][i])]))};
+}
+
+function setState(settings) {
+  type = settings.typ;
+  for (const [key] of fields) $(key).value = String(settings[key]);
+}
+
+function paint(context, encoded, palette) {
+  const pixels = context.createImageData(32, 32);
+  let offset = 0;
+  for (const char of atob(encoded)) {
+    const byte = char.charCodeAt(0);
+    const color = palette[byte & 31];
+    const run = (byte >> 5) + 1;
+    if (!color || offset + run > 1024) return false;
+    for (let i = 0; i < run; i++) pixels.data.set(color, (offset++) * 4);
+  }
+  if (offset !== 1024) return false;
+  context.putImageData(pixels, 0, 0);
+  return true;
+}
+
+function buttonFor(id, label, preview) {
+  const button = document.createElement('button');
+  button.className = 'choice';
+  button.dataset.choice = id;
+  button.append(preview, document.createTextNode(label));
+  return button;
+}
+
+for (const [key, name, options] of fields) {
+  const block = document.createElement('div');
+  const label = document.createElement('label');
+  label.htmlFor = key;
+  label.textContent = name;
+  const select = document.createElement('select');
+  select.id = key;
+  for (const [value, text] of Object.entries(options)) select.add(new Option(text, value));
+  select.onchange = showDesign;
+  block.append(label, select);
+  $('controls').append(block);
+}
+setState(starter(type));
+
+for (const [typ, name] of Object.entries(typeNames)) {
+  const settings = starter(typ);
+  const icon = document.createElement('canvas');
+  icon.width = icon.height = 32;
+  icon.className = 'checker';
+  icon.setAttribute('aria-hidden', 'true');
+  paint(icon.getContext('2d'), DATA.variants[shapeKey(settings)], palettes[settings.pal]);
+  const button = buttonFor(typ, name, icon);
+  button.onclick = () => { setState(starter(typ)); showDesign(); };
+  $('starters').append(button);
+}
+
+for (const [id, source] of Object.entries(DATA.refs)) {
+  const icon = new Image();
+  icon.src = source;
+  icon.className = 'checker pixel';
+  icon.alt = '';
+  const button = buttonFor(id, referenceNames[id], icon);
+  button.onclick = () => {
+    mode = 'reference';
+    ref = id;
+    render();
+    $('preview').scrollIntoView({block:'nearest'});
+  };
+  $('refs').append(button);
+}
+
+function status(text, error = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('bad', error);
+}
+
+function updateButtons() {
+  for (const id of ['save', 'showImage', 'json']) $(id).disabled = !valid;
+  for (const button of $('starters').children) {
+    button.setAttribute('aria-pressed', mode === 'new' && button.dataset.choice === type);
+  }
+  for (const button of $('refs').children) {
+    button.setAttribute('aria-pressed', mode === 'reference' && button.dataset.choice === ref);
+  }
+}
+
+function setExportVisible(visible) {
+  $('export').hidden = !visible;
+  $('showImage').setAttribute('aria-expanded', visible);
+  $('showImage').textContent = visible ? '保存用画像を閉じる' : '保存用画像を表示';
+}
+
+function ready(text) {
+  native.drawImage($('large'), 0, 0);
+  valid = true;
+  status(text);
+  updateButtons();
+}
+
+function render() {
+  const id = ++stamp;
+  valid = false;
+  ctx.clearRect(0, 0, 32, 32);
+  native.clearRect(0, 0, 32, 32);
+  setExportVisible(false);
+  updateButtons();
+  if (mode === 'reference') {
+    status('基準画像を読み込み中');
+    const image = new Image();
+    image.onload = () => {
+      if (id !== stamp) return;
+      ctx.drawImage(image, 0, 0);
+      ready(referenceNames[ref] + ' ／ 基準画像');
+    };
+    image.onerror = () => { if (id === stamp) status('基準画像を読み込めませんでした。', true); };
+    image.src = DATA.refs[ref];
+    return;
+  }
+  const settings = state();
+  const key = shapeKey(settings);
+  const encoded = DATA.variants[key];
+  if (!encoded || !paint(ctx, encoded, palettes[settings.pal])) {
+    status('この設定の剣を表示できません。' + (DATA.rejected[key] || '設定を確認してください。'), true);
+    return;
+  }
+  ready(typeNames[type] + ' ／ 32×32・透過');
+}
+
+function showDesign() {
+  mode = 'new';
+  render();
+}
+
+function download(url, name) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
+function png() {
+  return mode === 'reference' ? DATA.refs[ref] : $('large').toDataURL('image/png');
+}
+
+$('save').onclick = () => {
+  if (!valid) return;
+  const settings = state();
+  const name = mode === 'reference'
+    ? ref
+    : ['sword', settings.typ, ...shapeFields.map(key => settings[key]), settings.pal].join('_');
+  download(png(), name + '.png');
+};
+$('showImage').onclick = () => {
+  if (!valid) return;
+  $('exportImage').src = png();
+  setExportVisible($('export').hidden);
+};
+$('reset').onclick = () => { setState(starter(type)); showDesign(); };
+$('random').onclick = () => {
+  const settings = state();
+  const current = DATA.variants[shapeKey(settings)];
+  const choices = Object.keys(DATA.variants).filter(key =>
+    key.startsWith(type + ':') && DATA.variants[key] !== current
+  );
+  const choice = choices[Math.floor(Math.random() * choices.length)].split(':').slice(1);
+  shapeFields.forEach((key, i) => { $(key).value = choice[i]; });
+  showDesign();
+};
+$('json').onclick = () => {
+  if (!valid) return;
+  const design = {version:1, mode, ref, settings:state()};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(design, null, 2)], {type:'application/json'}));
+  download(url, 'sword_design.json');
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  if (!file) return;
+  const load = ++fileLoad;
+  const displayed = stamp;
+  try {
+    const design = JSON.parse(await file.text());
+    if (load !== fileLoad || displayed !== stamp) return;
+    if (design.version !== 1 || !['new', 'reference'].includes(design.mode)
+      || !Object.hasOwn(DATA.refs, design.ref) || !design.settings
+      || !Object.hasOwn(typeNames, design.settings.typ)
+      || !fields.every(([key, , options]) => Object.keys(options).includes(String(design.settings[key])))) {
+      throw new Error('Invalid design');
+    }
+    if (design.mode === 'new' && !DATA.variants[shapeKey(design.settings)]) {
+      throw new Error('Unavailable design');
+    }
+    setState(design.settings);
+    mode = design.mode;
+    ref = design.ref;
+    render();
+    $('preview').scrollIntoView({block:'nearest'});
+  } catch {
+    if (load === fileLoad && displayed === stamp) status('対応する設計JSONを読み込めませんでした。', true);
+  } finally {
+    if (load === fileLoad) $('file').value = '';
+  }
+};
+render();
+</script>
+</body>
+</html>
