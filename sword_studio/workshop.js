@@ -57,7 +57,7 @@ $('large').onpointermove=e=>{if ($('large').hasPointerCapture(e.pointerId)) aimL
 function swordIcon(settings,guard=null,lit=false) {
   const c=document.createElement('canvas');c.width=c.height=32;c.className='checker';
   const slots=guard?composeCustom(settings,guard).slots:designSlots(settings);
-  putSlots(c.getContext('2d'),lit?lightSlots(slots):slots,palettes[settings.pal]);return c;
+  putSlots(c.getContext('2d'),lit?withFire(lightSlots(slots),settings,fire):slots,palettes[settings.pal]);return c;
 }
 function bendGuard(source,amount) {
   const pixels=new Set();
@@ -88,3 +88,68 @@ $('variants').onclick=()=>{
   }
   if (!box.childElementCount) box.textContent='異なる候補がありません。固定をひとつ外してみてください。';
 };
+
+// The source, channel and tip closure share the blade's diagonal coordinates.
+const fireProfiles={
+  thread:{name:'細い火筋',typ:'long',guard:7,width:1,channel:1.25,reach:.87,gem:3.4},
+  river:{name:'封じた炎',typ:'great',guard:8,width:2,channel:3.35,reach:.90,gem:4.1},
+  jewel:{name:'紅玉の火',typ:'long',guard:10,width:2,channel:2.4,reach:.56,gem:4.9}
+};
+let fire=null;
+const emberColors=['671e24','a92622','e4411f','ff8929','ffda60','fff2b2'].map(
+  hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)).concat(255)
+);
+for(const palette of Object.values(palettes)) palette.push(...emberColors);
+function withFire(base,s,id) {
+  if (!id) return base;
+  const model=fireProfiles[id],root=DATA.guardRoots[s.typ];
+  const widths=new Map();let top=root,bottom=root;
+  base.forEach((v,i)=>{
+    if (!v) return;
+    const {t,q}=cells[i];top=Math.max(top,t);bottom=Math.min(bottom,t);
+    if(t>=root-2) widths.set(t,Math.max(widths.get(t)||0,Math.abs(q)));
+  });
+  const end=root+(top-root)*model.reach;
+  return base.map((v,i)=>{
+    if (!v) return 0;
+    const {t,q}=cells[i],r=Math.abs(q);
+    // Cut a socket into the front of the guard and retain its metal bezel.
+    const jewelDepth=Math.abs(t-root+3)/model.gem+r/(model.gem+.5);
+    if(jewelDepth<=1) {
+      if(jewelDepth>.72) return q<=0?11:9;
+      if(q===0 && t===root-3+1) return 28;
+      return t<root-4 ? 23 : q>0 ? 24 : 25;
+    }
+    if(t<=bottom+3 && r<=1) return t===bottom?7:25;
+    if(t<root-2 || t>=end) return v;
+    const progress=(t-root+2)/(end-root+2);
+    const taper=Math.min(1,(1-progress)*5);
+    const width=Math.min(model.channel*taper,(widths.get(t)||0)-1.1);
+    if(width<=0 || r>width) return v;
+    const path=Math.sin(progress*Math.PI*3.7)*width*.49;
+    const dist=Math.abs(q-path);
+    if (dist<.6 && (progress<.22 || progress>.52 && progress<.69)) return 28;
+    if (dist<.86) return 27;
+    if (dist<1.5) return 26;
+    return q<path?24:25;
+  });
+}
+function fireSettings(id){
+  const m=fireProfiles[id];
+  return {...starter(m.typ),l:'2',w:String(m.width),guard:String(m.guard),grip:'0',deco:'0',pal:'gold'};
+}
+function syncFire(){
+  for(const b of $('fireChoices').children)
+    b.setAttribute('aria-pressed',String(mode==='new' && b.dataset.choice===fire));
+  $('removeFire').hidden=!(fire && mode==='new');
+}
+for(const [id,m] of Object.entries(fireProfiles)){
+  const s=fireSettings(id),c=document.createElement('canvas');
+  c.width=c.height=32;c.className='checker';
+  putSlots(c.getContext('2d'),withFire(designSlots(s),s,id),palettes[s.pal]);
+  const b=buttonFor(id,m.name,c);
+  b.onclick=()=>{fire=id;customGuard=null;undoGuard=null;setState(s);showDesign();
+    $('preview').scrollIntoView({block:'start'});};
+  $('fireChoices').append(b);
+}
+$('removeFire').onclick=()=>{fire=null;showDesign();};
