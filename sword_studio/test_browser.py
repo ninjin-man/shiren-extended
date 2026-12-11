@@ -113,6 +113,21 @@ def run():
         page.locator('#editGuard').tap()
         canvas=page.locator('#guardCanvas')
         initial=page.evaluate("guardJSON()")
+        assert page.evaluate("""() => {
+          const settings=state();
+          const {slots}=composeCustom(settings,customGuard);
+          const shades=new Set();
+          for (const i of customGuard.pixels) {
+            const slot=slots[translateGuard(i,DATA.guardRoots[settings.typ])];
+            if (slot<7 || slot>11) continue;
+            shades.add(slot);
+            const {x,y}=cells[i];
+            const editable=editorCtx.getImageData(x-editFrame.x,y-editFrame.y,1,1).data;
+            if (!editable.every((value,k)=>value===palettes[settings.pal][slot][k])) return false;
+          }
+          return shades.has(7) && shades.has(11) && shades.size>=3;
+        }""")
+
         cell=page.evaluate("""() => cells.findIndex((point,i) => {
           if (point.q>=-3 || !canEditGuard(i) || customGuard.pixels.has(i)) return false;
           const probe={pixels:new Set([...customGuard.pixels,i])};

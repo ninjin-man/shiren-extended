@@ -111,7 +111,7 @@ details .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         <label>操作<select id="guardBrush"><option value="add">描く</option><option value="erase">消す</option></select></label>
       </div>
       <div class="actions"><button id="mirrorGuard" aria-pressed="true">自動反映 オン</button><button id="undoGuard">元に戻す</button></div>
-      <p class="muted">明るい範囲をタップ・ドラッグ。合成すると、反対側の形を編集中の側へ重ねます。</p>
+      <p class="muted">青灰色の編集範囲をタップ・ドラッグ。陰影は形に合わせて自動で付きます。合成すると、反対側の形を編集中の側へ重ねます。</p>
       <canvas id="guardCanvas" width="32" height="32" aria-label="鍔のドット編集"></canvas>
       <div class="preview"><canvas id="guardPreview" class="checker" width="32" height="32" aria-label="剣全体のプレビュー"></canvas></div>
       <p id="guardError" role="status"></p>
