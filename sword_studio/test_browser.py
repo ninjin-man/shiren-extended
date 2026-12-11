@@ -107,6 +107,66 @@ def run():
         page.wait_for_function("document.querySelector('#file').value === ''")
         assert np.array_equal(canvas_pixels(large), expected)
 
+        # Edit both asymmetric and mirrored strokes through the touch controls.
+        page.locator('#starters [data-choice="great"]').tap()
+        page.select_option('#guard','7')
+        page.locator('#editGuard').tap()
+        canvas=page.locator('#guardCanvas')
+        initial=page.evaluate("guardJSON()")
+        cell=page.evaluate("""() => cells.findIndex((point,i) => {
+          if (point.q>=-3 || !canEditGuard(i) || customGuard.pixels.has(i)) return false;
+          const probe={pixels:new Set([...customGuard.pixels,i])};
+          return !composeCustom(state(),probe).error;
+        })""")
+        assert cell>=0
+        bounds=canvas.bounding_box()
+        point=page.evaluate("(i)=>({x:(i%32-editFrame.x+.5)/editorCanvas.width,y:((i>>5)-editFrame.y+.5)/editorCanvas.height})",cell)
+        position={'x':point['x']*bounds['width'],'y':point['y']*bounds['height']}
+        canvas.tap(position=position)
+        assert page.evaluate("(i)=>customGuard.pixels.has(i)&&customGuard.pixels.has(mirrorGuard(i))",cell)
+        page.locator('#undoGuard').tap()
+        assert page.evaluate("guardJSON()")==initial
+        page.locator('#mirrorGuard').tap()
+        canvas.tap(position=position)
+        assert page.evaluate("(i)=>customGuard.pixels.has(i)&&!customGuard.pixels.has(mirrorGuard(i))",cell)
+        page.select_option('#editSide','right')
+        page.locator('#mergeGuard').tap()
+        assert page.evaluate("(i)=>customGuard.pixels.has(mirrorGuard(i))",cell)
+        merged=page.evaluate("guardJSON()")
+        page.locator('#flipGuard').tap()
+        assert page.evaluate("(old)=>old.pixels.every(i=>customGuard.pixels.has(flipGuard(i)))",merged)
+        page.locator('#undoGuard').tap()
+        assert page.evaluate("guardJSON()")==merged
+        page.select_option('#pal','ice')
+        assert page.evaluate("guardJSON()")==merged
+        page.locator('#starters [data-choice="dagger"]').tap()
+        assert page.evaluate("guardJSON()")==merged
+        page.locator('#starters [data-choice="great"]').tap()
+        page.locator('#guardName').fill('自作の翼形')
+        page.locator('#saveGuard').tap()
+        assert page.locator('#savedGuard option').count()==2
+        expected=canvas_pixels(large)
+        with page.expect_download() as d:
+            save.tap()
+        d.value.save_as(str(png_path))
+        assert d.value.suggested_filename.endswith('_custom.png')
+        assert np.array_equal(np.array(Image.open(png_path).convert('RGBA')),expected)
+        with page.expect_download() as d:
+            page.locator('#json').tap()
+        d.value.save_as(str(design_path))
+        page.locator('#usePresetGuard').tap()
+        page.locator('#file').set_input_files(str(design_path))
+        page.wait_for_function("document.querySelector('#file').value === ''")
+        assert page.evaluate("guardJSON()")==merged
+        assert np.array_equal(canvas_pixels(large),expected)
+        page.reload()
+        page.select_option('#savedGuard','0')
+        assert page.evaluate("guardJSON()")==merged
+        if editor_shot := os.environ.get('GUARD_EDITOR_SCREENSHOT'):
+            page.screenshot(path=editor_shot,full_page=True)
+        # Legacy import replaces an active custom guard.
+        page.locator('summary',has_text='設計JSONの保存・読込').tap()
+
         # v0.1 saved versions use the same setting keys, including numeric values.
         legacy = {
             'version': 1, 'mode': 'new', 'ref': 'Q044',
@@ -137,7 +197,7 @@ def run():
             page.screenshot(path=screenshot, full_page=True)
         assert not errors, errors
         browser.close()
-    print('PASS 16 palette comparisons, 6 pixel- and byte-exact baselines, starter thumbnails, PNG/JSON round trips, 3 mobile widths')
+    print('PASS 16 palette comparisons, 6 pixel- and byte-exact baselines, starter thumbnails, guard editing and persistence, PNG/JSON round trips, 3 mobile widths')
 
 
 if __name__ == '__main__':

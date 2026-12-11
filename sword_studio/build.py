@@ -29,7 +29,7 @@ def region(lo,hi,k):return (T>=lo)&(T<=hi)&(R<=interp(T,k)+1e-9)
 def mirror(a):return np.flip(a.T,(0,1))
 def diamond(t,q,dt,dq):return abs(T-t)/dt+abs(R-q)/dq<=1.000001
 
-def generate(key):
+def generate(key, editor_layer=None):
  typ,l,w,tip,guard,grip,deco=key; root,_,(start,end),hw,gspan=TYPES[typ]
  base={'long':25,'great':27,'dagger':13,'rapier':27}[typ]; top=base+[-4,0,4][l]; top=min(top,29)
  # axis point (q=0) requires odd t; all tips end on axis
@@ -48,7 +48,11 @@ def generate(key):
  # original hilt family profiles with changes relative to root and type
  off=root+11; span=gspan
  collar=diamond(root-2,0,4,5 if typ!='rapier' else 4)
- if guard >= 3:
+ if editor_layer in ('body','inside'):
+  arm = cap = np.zeros_like(T, dtype=bool)
+  lo = hi = et = root-2
+  eq = 0
+ elif guard >= 3:
   family, curve = GUARDS[guard-3]
   span += 2
   distance = R*12/span
@@ -87,7 +91,11 @@ def generate(key):
   seam=(binary_fill_holes(f)&~f)&(R<=root_width+1)&(abs(T-root)<=2)
   g |= seam
   f |= seam
+ if editor_layer == 'mask':
+  return arm|cap, None
  edge=f&~binary_erosion(f)
+ if editor_layer == 'inside':
+  edge=np.zeros_like(f)
  # Reject invalid geometries before rendering. No arbitrary hole filling.
  if label(f)[1]!=1 or (binary_fill_holes(f)&~f).any():return None,'連結・穴'
  if not np.array_equal(f,mirror(f)):return None,'非対称'
@@ -105,7 +113,7 @@ def generate(key):
  if guard==2:
   gem=diamond(et,eq,1.6,1.6)&~edge&~b;paint(gem,17);paint(gem&(Q<0),18)
  if deco:
-  if guard<3:paint(g&~b&~edge&(R<=2)&(T>=root-5)&(T<=root-2),17)
+  if guard<3 and editor_layer is None:paint(g&~b&~edge&(R<=2)&(T>=root-5)&(T<=root-2),17)
   paint(pom&~edge&(R<=1),17)
  # The blade continues into the hilt at full width. A foreground rim rises
  # along its sides and covers the shoulders before crossing the center.
@@ -154,22 +162,35 @@ def image(a,pal):
  colors=np.array([[0,0,0,0]]+[list(bytes.fromhex(c))+[255] for c in PALETTES[pal]],np.uint8)
  return Image.fromarray(colors[a])
 
+def delta(original, changed, patches):
+ original, changed = original.ravel(), changed.ravel()
+ indices = np.flatnonzero(original != changed)
+ encoded = base64.b64encode(((indices<<5)|changed[indices]).astype('<u2').tobytes()).decode()
+ return patches.setdefault(encoded,len(patches))
+
 def build():
  data={};patches={};patch_data={};fail={}; samples=[]
+ editor_bodies={};editor_seeds={}
  bases={}
  for typ,l,w,tip,g,h,d in itertools.product(TYPES,range(3),range(3),range(2),range(3+len(GUARDS)),range(2),range(3)):
   k=(typ,l,w,tip,g,h,d); name=':'.join(map(str,k)); a,err=generate(k)
   if err:fail[name]=err
   elif g<3:
    data[name]=pack(a)
-   if g==0:bases[(typ,l,w,tip,h,d)]=a
+   if g==0:
+    bases[(typ,l,w,tip,h,d)]=a
+    body,_=generate(k,'body')
+    inside,_=generate(k,'inside')
+    editor_bodies[name]=[delta(a,body,patch_data),delta(body,inside,patch_data)]
+
   else:
-   original=bases[(typ,l,w,tip,h,d)].ravel()
-   changed=a.ravel()
-   indices=np.flatnonzero(original!=changed)
-   encoded=base64.b64encode(((indices<<5)|changed[indices]).astype('<u2').tobytes()).decode()
-   patches[name]=patch_data.setdefault(encoded,len(patch_data))
-   assert np.all(T.ravel()[indices] <= TYPES[typ][0]+6)
+   original=bases[(typ,l,w,tip,h,d)]
+   patches[name]=delta(original,a,patch_data)
+   assert np.all(T[original!=a] <= TYPES[typ][0]+6)
+  if h==0 and d==0 and l==1 and tip==0:
+   mask,_=generate(k,'mask')
+   editor_seeds[f'{typ}:{w}:{g}']=pack(mask.astype(np.uint8))
+
 
  for typ, (*shape,pal) in STARTERS.items():
   a,err=generate((typ,*shape)); assert err is None,(typ,err)
@@ -181,8 +202,9 @@ def build():
  for name in ['Q044','Q042_01','Q042_02','Q027_D1','Q027_B','Q027_ornate']:
   file=P/'baselines'/f'{name}.png'; im=Image.open(file);assert im.size==(32,32)
   refs[name]='data:image/png;base64,'+base64.b64encode(file.read_bytes()).decode()
- payload={'variants':data,'guardPatches':patches,'patchData':list(patch_data),'rejected':fail,'palettes':PALETTES,'refs':refs,'starters':STARTERS}
+ payload={'variants':data,'guardPatches':patches,'patchData':list(patch_data),'editorBodies':editor_bodies,'editorSeeds':editor_seeds,'guardRoots':{typ:spec[0] for typ,spec in TYPES.items()},'rejected':fail,'palettes':PALETTES,'refs':refs,'starters':STARTERS}
  html=(P/'template.html').read_text().replace('/*__DATA__*/',json.dumps(payload,ensure_ascii=False,separators=(',',':')))
+ html=html.replace('/*__GUARD_EDITOR__*/',(P/'guard_editor.js').read_text())
  (P/'sword_studio.html').write_text(html)
  # preview board includes baseline next to sample shapes
  bg=Image.new('RGB',(420,470),'#18212e');dr=ImageDraw.Draw(bg);font=ImageFont.truetype('DejaVuSans.ttf',15)

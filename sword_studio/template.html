@@ -65,6 +65,11 @@ button.primary { background: var(--gold); color: #24201b; border-color: var(--go
 details > summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-size: 15px; }
 details .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #file { display: block; width: 100%; min-height: 44px; margin-top: 4px; font: inherit; }
+#guardCanvas { width:min(100%,256px); aspect-ratio:1; touch-action:none; cursor:crosshair; margin:8px auto; }
+#guardPreview { width:96px; height:96px; }
+#guardEditor .controls { margin:8px 0; }
+#guardName { width:100%; min-height:44px; font:inherit; }
+#guardError { color:#ffc1a5; }
 </style>
 </head>
 <body>
@@ -90,9 +95,33 @@ details .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     <div id="starters" class="choices" aria-label="武器種ごとの初期案"></div>
     <div id="controls" class="controls"></div>
     <div class="actions">
+      <button id="editGuard">鍔を自由設計</button>
       <button id="randomGuard">鍔だけ変える</button>
       <button id="random">別の組み合わせ</button>
       <button id="reset">この剣種の初期案</button>
+    </div>
+  </section>
+  <section class="panel" aria-label="鍔の自由設計">
+    <label for="savedGuard">自作の鍔</label><select id="savedGuard"></select>
+    <p class="muted" id="guardMessage" role="status"></p>
+    <div id="guardEditor" hidden>
+      <h2>鍔の自由設計</h2>
+      <div class="controls">
+        <label>編集側<select id="editSide"><option value="left">左上側</option><option value="right">右下側</option></select></label>
+        <label>操作<select id="guardBrush"><option value="add">描く</option><option value="erase">消す</option></select></label>
+      </div>
+      <div class="actions"><button id="mirrorGuard" aria-pressed="true">自動反映 オン</button><button id="undoGuard">元に戻す</button></div>
+      <p class="muted">明るい範囲をタップ・ドラッグ。合成すると、反対側の形を編集中の側へ重ねます。</p>
+      <canvas id="guardCanvas" width="32" height="32" aria-label="鍔のドット編集"></canvas>
+      <div class="preview"><canvas id="guardPreview" class="checker" width="32" height="32" aria-label="剣全体のプレビュー"></canvas></div>
+      <p id="guardError" role="status"></p>
+      <div class="actions"><button id="flipGuard">刃側と柄側を反転</button><button id="mergeGuard">反対側を合成</button></div>
+      <details><summary>輪郭の位置を調整</summary>
+        <label>位置<select id="guardPoint"><option value="3">根元</option><option value="6">腕の中間</option><option value="9">端の付け根</option><option value="13">先端</option></select></label>
+        <div class="actions"><button id="guardPointUp">刃側へ</button><button id="guardPointDown">柄側へ</button></div>
+      </details>
+      <label for="guardName">鍔の名前</label><input id="guardName" maxlength="48">
+      <div class="actions"><button id="saveGuard">鍔を端末に保存</button><button id="usePresetGuard">選択中の既成鍔に戻す</button></div>
     </div>
   </section>
   <section class="panel">
@@ -199,7 +228,7 @@ for (const [key, name, options] of fields) {
   const select = document.createElement('select');
   select.id = key;
   for (const [value, text] of Object.entries(options)) select.add(new Option(text, value));
-  select.onchange = showDesign;
+  select.onchange = () => { if (key === 'guard') customGuard = null; showDesign(); };
   block.append(label, select);
   $('controls').append(block);
 }
@@ -224,6 +253,7 @@ for (const [id, source] of Object.entries(DATA.refs)) {
   icon.alt = '';
   const button = buttonFor(id, referenceNames[id], icon);
   button.onclick = () => {
+    customGuard = null;
     mode = 'reference';
     ref = id;
     render();
@@ -268,6 +298,7 @@ function render() {
   setExportVisible(false);
   updateButtons();
   if (mode === 'reference') {
+    $('guardEditor').hidden = true;
     status('基準画像を読み込み中');
     const image = new Image();
     image.onload = () => {
@@ -280,6 +311,20 @@ function render() {
     return;
   }
   const settings = state();
+  if (customGuard) {
+    const {slots,error} = composeCustom(settings,customGuard);
+    putSlots(ctx,slots,palettes[settings.pal]);
+    drawGuardEditor(settings,slots,error);
+    if (error) {
+      native.drawImage($('large'),0,0);
+      status(error,true);
+      $('json').disabled = false;
+    } else {
+      ready(typeNames[type] + ' ／ 自作の鍔 ／ 32×32');
+    }
+    return;
+  }
+  $('guardEditor').hidden = true;
   const key = shapeKey(settings);
   const patch = DATA.patchData[DATA.guardPatches[key]];
   const encoded = patch === undefined
@@ -315,7 +360,7 @@ $('save').onclick = () => {
   const settings = state();
   const name = mode === 'reference'
     ? ref
-    : ['sword', settings.typ, ...shapeFields.map(key => settings[key]), settings.pal].join('_');
+    : ['sword', settings.typ, ...shapeFields.map(key => settings[key]), settings.pal, ...(customGuard ? ['custom'] : [])].join('_');
   download(png(), name + '.png');
 };
 $('showImage').onclick = () => {
@@ -323,13 +368,14 @@ $('showImage').onclick = () => {
   $('exportImage').src = png();
   setExportVisible($('export').hidden);
 };
-$('reset').onclick = () => { setState(starter(type)); showDesign(); };
+$('reset').onclick = () => { customGuard=null; setState(starter(type)); showDesign(); };
 $('randomGuard').onclick = () => {
   const settings = state();
   const choices = Array.from($('guard').options, option => option.value).filter(guard =>
     guard !== settings.guard && hasDesign(shapeKey({...settings, guard}))
   );
   if (!choices.length) return;
+  customGuard = null;
   $('guard').value = choices[Math.floor(Math.random() * choices.length)];
   showDesign();
 };
@@ -343,13 +389,14 @@ $('random').onclick = () => {
     key.startsWith(type + ':') && key !== shapeKey(settings)
     && (current === undefined || DATA.variants[key] !== current)
   );
+  customGuard = null;
   const choice = choices[Math.floor(Math.random() * choices.length)].split(':').slice(1);
   shapeFields.forEach((key, i) => { $(key).value = choice[i]; });
   showDesign();
 };
 $('json').onclick = () => {
-  if (!valid) return;
-  const design = {version:1, mode, ref, settings:state()};
+  if (!valid && !customGuard) return;
+  const design = {version:customGuard ? 2 : 1, mode, ref, settings:state(), ...(customGuard ? {guardEdit:guardJSON()} : {})};
   const url = URL.createObjectURL(new Blob([JSON.stringify(design, null, 2)], {type:'application/json'}));
   download(url, 'sword_design.json');
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -362,7 +409,7 @@ $('file').onchange = async () => {
   try {
     const design = JSON.parse(await file.text());
     if (load !== fileLoad || displayed !== stamp) return;
-    if (design.version !== 1 || !['new', 'reference'].includes(design.mode)
+    if (![1,2].includes(design.version) || !['new', 'reference'].includes(design.mode)
       || !Object.hasOwn(DATA.refs, design.ref) || !design.settings
       || !Object.hasOwn(typeNames, design.settings.typ)
       || !fields.every(([key, , options]) => Object.keys(options).includes(String(design.settings[key])))) {
@@ -371,6 +418,10 @@ $('file').onchange = async () => {
     if (design.mode === 'new' && !hasDesign(shapeKey(design.settings))) {
       throw new Error('Unavailable design');
     }
+    const nextGuard = design.version === 2 ? guardFromJSON(design.guardEdit) : null;
+    if (nextGuard && design.mode !== 'new') throw new Error('Invalid custom guard mode');
+    customGuard = nextGuard;
+    undoGuard = null;
     setState(design.settings);
     mode = design.mode;
     ref = design.ref;
@@ -382,6 +433,7 @@ $('file').onchange = async () => {
     if (load === fileLoad) $('file').value = '';
   }
 };
+/*__GUARD_EDITOR__*/
 render();
 </script>
 </body>
