@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>剣工房 v0.6.3</title>
+<title>剣工房 v0.6.4</title>
 <style>
 :root {
   color-scheme: dark;
@@ -77,7 +77,7 @@ a {color:#f2ce8c} .lampStage {position:relative;width:160px} #lampPin {pointer-e
 </head>
 <body>
 <main>
-  <header><h1>剣工房</h1><small>v0.6.3</small></header>
+  <header><h1>剣工房</h1><small>v0.6.4</small></header>
   <section class="panel"><details><summary>意匠付きの剣から始める</summary><div id="fireChoices" class="strip"></div><button id="removeFire" hidden>意匠を外す</button></details></section>
   <section id="preview" class="panel" aria-label="プレビュー">
     <div class="preview">
@@ -1128,8 +1128,48 @@ function windArcs(layer,solid,bounds,start,length,span){
     }
   }
 }
-function wrapStream(layer,solid,bounds,start,length){
+// Trace the visible half-turn between two measured points on opposite edges.
+function frontRibbon(front,reflection,solid,bounds,start,length,span){
+  const wind=spell==='wind';
+  const turns=wind && intensity>=3 ? 3 : 2;
+  const anchor=(u,side)=>{
+    const t=start+Math.round(length*span*u);
+    const pair=bounds.get(t);
+    if(!pair)return null;
+    const q=pair[side]+(side===0?-2:2);
+    return [(31+t+q)/2,(31-t+q)/2];
+  };
+  const a=anchor(wind ? .68/turns : .29,0);
+  const b=anchor(wind?1.32/turns:.69,1);
+  if(!a || !b)return;
+  const steps=4*Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]),1);
+  const radius=sectionRadius(bounds,Math.round(start+length*span*.48));
+  const width=Math.min(2.1,.52+.17*intensity+radius*.11);
+  for(let k=0;k<=steps;k++){
+    const u=k/steps;
+    const bend=Math.sin(u*Math.PI*2)*(wind ? .55 : .9);
+    const x=a[0]+(b[0]-a[0])*u+bend,y=a[1]+(b[1]-a[1])*u-bend;
+    for(let py=Math.floor(y)-2;py<=Math.ceil(y)+2;py++){
+      for(let px=Math.floor(x)-2;px<=Math.ceil(x)+2;px++){
+        const i=atCell(px,py);
+        if(i<0 || px-py<start)continue;
+        const d=Math.hypot(px-x,py-y);
+        if(solid[i] && d<width+1)reflection[i]=2;
+        let shade=-1;
+        if(wind && d<.95)shade=d<.47?2:0;
+        if(spell==='water' && d<width)shade=d<width*.47?3:py<y?1:0;
+        if(spell==='earth' && d<width){
+          const grain=(px*7+py*13+px*py)&7;
+          if(d<.8 || grain>3)shade=grain<3?0:grain<6?2:4;
+        }
+        front[i]=Math.max(front[i],shade);
+      }
+    }
+  }
+}
+function wrapStream(layer,solid,bounds,start,length,front,reflection){
   const span=[.52,.72,.87,.98][intensity-1];
+  frontRibbon(front,reflection,solid,bounds,start,length,span);
   if(spell==='wind')windArcs(layer,solid,bounds,start,length,span);
   for(const [i,{t,q,x,y}] of cells.entries()){
     if(!bounds.has(t))continue;
@@ -1145,10 +1185,7 @@ function wrapStream(layer,solid,bounds,start,length){
     const swell=Math.max(0,Math.sin(phase*Math.PI*2));
     const taper=Math.min(1,(1-u)*6,u*10);
     if(solid[i]){
-      if(distance===0 && swell>.25)layer[i]=2;
-      // Only a slender reflection passes in front of the metal.
-      const crossing=(t-start)-length*span*.48-q*.56;
-      if(intensity>=2 && Math.abs(crossing)<.83)layer[i]=3;
+      if(distance===0 && swell>.25)reflection[i]=2;
       continue;
     }
     if(distance<=0 || spell==='wind')continue;
@@ -1183,7 +1220,22 @@ function enchantCanvas(context,root){
   const layer=new Int8Array(1024).fill(-1);
   const rgb=colors.map(hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)));
   if(['water','wind','earth'].includes(spell)){
-    wrapStream(layer,solid,bounds,start,length);
+    const front=new Int8Array(1024).fill(-1);
+    const reflection=new Int8Array(1024).fill(-1);
+    wrapStream(layer,solid,bounds,start,length,front,reflection);
+    // The original sword occludes the rear pass. Reflections tint only metal.
+    for(let i=0;i<solid.length;i++){
+      if(solid[i]){
+        layer[i]=-1;
+        const shade=reflection[i];
+        if(shade>=0){
+          const pixel=image.data.subarray(i*4,i*4+3);
+          const tint=Math.max(...pixel)-Math.min(...pixel)>55 ? .08 : .28;
+          for(let k=0;k<3;k++)pixel[k]=Math.round(pixel[k]*(1-tint)+rgb[shade][k]*tint);
+        }
+      }
+      if(front[i]>=0)layer[i]=front[i];
+    }
   }else for(const [i,{t,q}] of cells.entries()){
     if(!bounds.has(t)) continue;
     const u=(t-start)/length;
@@ -1238,8 +1290,10 @@ function enchantCanvas(context,root){
     if(shade<0 || !reached[i])return;
     if(solid[i] && ['rock','wind','water','earth'].includes(spell)){
       const pixel=image.data.subarray(i*4,i*4+3);
-      if(Math.max(...pixel)-Math.min(...pixel)>55) return;
-      const amount=spell==='rock' ? [.24,.43,.63,.78][intensity-1] : .34;
+      const inlay=Math.max(...pixel)-Math.min(...pixel)>55;
+      if(spell==='rock' && inlay) return;
+      const opacity=[.56,.74,.87,.94][intensity-1];
+      const amount=spell==='rock' ? [.24,.43,.63,.78][intensity-1] : opacity*(inlay ? .65 : 1);
       for(let k=0;k<3;k++) pixel[k]=Math.round(pixel[k]*(1-amount)+rgb[shade][k]*amount);
     }else{
       image.data.set(rgb[shade],4*i);
