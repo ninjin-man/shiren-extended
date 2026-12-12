@@ -227,11 +227,11 @@ $('removeFire').onclick=()=>{fire=null;showDesign();};
 // the aura independently of its colour and the silhouette beneath it.
 const spells={
   flame:{name:'炎',colors:['ad3023','ef5422','ff9c31','ffe573','fffad6'],crest:p=>p<.67?p/.67:(1-p)/.33},
-  water:{name:'水',colors:['125c96','158ec1','37cad8','95f2ef','eaffff'],crest:p=>Math.sin(p*Math.PI)**1.5},
+  water:{name:'水',colors:['125c96','158ec1','37cad8','95f2ef','eaffff']},
   ice:{name:'氷・吹雪',colors:['39598d','628bc9','94c4ee','c8ecff','ffffff']},
-  wind:{name:'風',colors:['217666','3eab8c','6bdda1','bcffca','f4ffe0'],crest:p=>Math.sin(Math.PI*p*p)},
+  wind:{name:'風',colors:['217666','3eab8c','6bdda1','bcffca','f4ffe0']},
   thunder:{name:'雷',colors:['b66b1a','ed9820','ffca33','fff284','ffffe6'],crest:p=>p<.72?p/.72:(1-p)/.28},
-  earth:{name:'土',colors:['7e422c','ae6634','da9142','f0c473','ffe9b7'],crest:p=>Math.sin(p*Math.PI)**.7},
+  earth:{name:'土',colors:['7e422c','ae6634','da9142','f0c473','ffe9b7']},
   rock:{name:'岩・黒曜',colors:['151322','30273c','614057','81869e','aeb6ce','dce6fa','ffffff','b07739','f3b23f','fff69f']}
 };
 const auraLevels=[
@@ -297,6 +297,67 @@ function obsidian(t,q,d,start,length){
   return q<0?1:0;
 }
 
+// Sweep a stream through blade coordinates, clipping the rear half against steel.
+function wrapStream(layer,solid,bounds,start,length){
+  const span=[.48,.68,.79,.88][intensity-1];
+  const radius=[2,4,6,8][intensity-1];
+  const samples=128;
+  function dab(t,q,size,front,foam=false){
+    const x=(31+t+q)/2,y=(31-t+q)/2;
+    const reach=Math.ceil(size+1);
+    for(let row=Math.round(y)-reach;row<=Math.round(y)+reach;row++){
+      for(let col=Math.round(x)-reach;col<=Math.round(x)+reach;col++){
+        const i=atCell(col,row);
+        if(i<0 || (solid[i] && !front) || col-row<start)continue;
+        const dx=col-x,dy=row-y;
+        const dist=Math.hypot(dx,dy);
+        const grain=(col*17+row*13+col*row*7)&15;
+        let shade;
+        if(spell==='earth'){
+          if(dist>size+.55 || (dist>size-.25 && grain<9)) continue;
+          shade=grain<4?0:grain<9?1:grain<13?2:3;
+          if(dist<size*.46 && grain>6) shade=4;
+        }else if(spell==='water'){
+          if(dist>size) continue;
+          shade=dist<size*.32?2:dy<0?1:0;
+          if(foam && dist<size*.76) shade=4;
+          else if(dist<size*.68 && dy<-.58) shade=3;
+        }else{
+          if(dist>size)continue;
+          shade=dist<.37?4:front?2:1;
+        }
+        layer[i]=Math.max(layer[i],shade);
+      }
+    }
+  }
+  const halfWidth=Math.max(...Array.from(bounds.values(),([a,b])=>(b-a)/2));
+  const width=halfWidth+radius*.76;
+  for(let n=0;n<=samples;n++){
+    const u=n/samples;
+    const t=start+u*span*length;
+    if(spell==='water'){
+      const q=width*Math.sin(u*Math.PI*2);
+      const size=.84+intensity*.29+.32*Math.sin(u*Math.PI);
+      if(u<.84) dab(t,q,size,true,false);
+      // A short lip rolls back toward the metal.
+      if(intensity>=2 && u>.84){
+        const angle=(u-.84)*Math.PI*1.4/.16;
+        dab(start+length*span*.84+Math.sin(angle)*2.5,-width*.67-Math.cos(angle)*2.2,.94,true,true);
+      }
+    }else{
+      const turns=spell==='wind'?1.08+.22*intensity:1.05+.12*intensity;
+      const phase=u*turns*Math.PI*2;
+      const front=Math.cos(phase)<0;
+      const envelope=spell==='earth'?1-.49*u:.88;
+      const q=-width*envelope*Math.sin(phase);
+      const size=spell==='earth' ? .92+intensity*.48*(1-u) : .78;
+      dab(t-.20*q,q,size,front);
+      if(spell==='wind' && intensity>=3 && front && Math.abs(Math.sin(phase))>.48)
+        dab(t-.20*q-2,q*.83,.59,true);
+    }
+  }
+}
+
 function enchantCanvas(context,root){
   if(!spell) return;
   const {colors,crest}=spells[spell],level=auraLevels[intensity-1];
@@ -312,8 +373,9 @@ function enchantCanvas(context,root){
   if(!(length>0)) return;
   const layer=new Int8Array(1024).fill(-1);
   const rgb=colors.map(hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)));
-  const waves=spell==='water'||spell==='wind';
-  for(const [i,{t,q}] of cells.entries()){
+  if(['water','wind','earth'].includes(spell)){
+    wrapStream(layer,solid,bounds,start,length);
+  }else for(const [i,{t,q}] of cells.entries()){
     if(!bounds.has(t)) continue;
     const u=(t-start)/length;
 
@@ -332,7 +394,7 @@ function enchantCanvas(context,root){
     const drift=spell==='thunder' ? .50 : .72;
     const along=u-Math.max(0,d-1)*drift/length;
     if(along<0 && d>0) continue;
-    const phase=Math.max(0,along)/level.span*(level.peaks-(waves?1.25:0))+(back?.08:.54);
+    const phase=Math.max(0,along)/level.span*level.peaks+(back?.08:.54);
     const p=phase%1;
     const scale=(back?[.76,1,.60,.91]:[.48,.87,1,.65])[Math.floor(phase)%4];
     const envelope=Math.min(1,(level.span-u)*7, .25+u*9);
@@ -353,13 +415,6 @@ function enchantCanvas(context,root){
     if(spell==='thunder') shade=fraction>.76?1:fraction>.46?2:4;
     if(spell==='flame') shade=fraction>.71?0:fraction>.45?1:3;
 
-    if(spell==='water') shade=fraction>.82?3:fraction>.53?2:d===2?1:0;
-    if(spell==='wind'){
-      if(d>2 && fraction<.54 && p>.47) continue;
-      shade=fraction>.80?3:d>2?2:0;
-    }
-
-    if(spell==='earth') shade=p<.42?0:fraction>.7?2:1;
     layer[i]=shade;
   }
   // Flood from the original silhouette; reject tips detached by quantisation.
