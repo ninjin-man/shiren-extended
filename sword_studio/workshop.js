@@ -223,79 +223,104 @@ for(const [id,m] of Object.entries(fireProfiles)){
 }
 $('removeFire').onclick=()=>{fire=null;showDesign();};
 
-// Positions are fractions of the actual blade length. Distances are measured
-// outward from the nearest cutting edge, so every stroke grows from the metal.
+// Distances are in diagonal lattice units. Each spell shapes the crest of
+// the aura independently of its colour and the silhouette beneath it.
 const spells={
-  flame:{name:'炎',colors:['af3528','f2792b','ffe77b'],strokes:[
-    [[.04,0],[.20,3],[.30,5],[.37,3]],[[.23,0],[.39,2],[.53,5],[.63,4]],[[.59,0],[.74,3],[.86,4]]]},
-  water:{name:'水',colors:['167397','3fc5d1','cffaf0'],strokes:[
-    [[.05,0],[.15,2],[.30,4],[.46,4],[.61,2],[.69,0]],[[.52,0],[.69,2],[.83,3],[.92,2],[.89,1]]]},
-  ice:{name:'氷',colors:['558bb8','a1d7ec','f0fbff'],strokes:[
-    [[.15,0],[.21,3],[.35,5],[.27,1]],[[.43,0],[.50,3],[.65,6],[.54,1]],[[.72,0],[.79,2],[.88,3]]]},
-  wind:{name:'風',colors:['528f78','8bd3af','e1f4cd'],strokes:[
-    [[.04,0],[.16,2],[.33,3],[.46,2],[.55,0]],[[.64,0],[.75,2],[.90,3],[1,3]]]},
-  thunder:{name:'雷',colors:['c28428','ffd348','ffffd7'],strokes:[
-    [[.04,0],[.36,5],[.30,2],[.67,5],[.61,2],[.96,0]],[[.36,5],[.50,7],[.58,7]]]},
-  earth:{name:'土',colors:['855334','c58a4b','f1cd85'],strokes:[
-    [[.06,0],[.13,2],[.26,3],[.31,1]],[[.33,0],[.43,1],[.56,3],[.63,2]],[[.68,0],[.77,2],[.84,1]]]},
-  rock:{name:'岩',colors:['556074','90979e','c8c6b8'],strokes:[
-    [[.12,0],[.11,2],[.19,4],[.29,3],[.30,0]],[[.46,0],[.47,3],[.54,5],[.64,4],[.66,0]],[[.72,0],[.77,2],[.85,1]]]}
+  flame:{name:'炎',colors:['ad3023','ef5422','ff9c31','ffe573','fffad6'],crest:p=>p<.67?p/.67:(1-p)/.33},
+  water:{name:'水',colors:['125c96','158ec1','37cad8','95f2ef','eaffff'],crest:p=>Math.sin(p*Math.PI)**1.5},
+  ice:{name:'氷',colors:['485ba2','638ccc','93c8ef','c9efff','ffffff'],crest:p=>p<.8?p/.8:(1-p)*5},
+  wind:{name:'風',colors:['217666','3eab8c','6bdda1','bcffca','f4ffe0'],crest:p=>Math.sin(Math.PI*p*p)},
+  thunder:{name:'雷',colors:['b66b1a','ed9820','ffca33','fff284','ffffe6'],crest:p=>p<.72?p/.72:(1-p)/.28},
+  earth:{name:'土',colors:['7e422c','ae6634','da9142','f0c473','ffe9b7'],crest:p=>Math.sin(p*Math.PI)**.7},
+  rock:{name:'岩',colors:['414d69','667491','929db2','c0cedd','f0f5fa'],crest:p=>Math.min(1,p*3,(1-p)*4)}
 };
-let spell='';
+const auraLevels=[
+  {name:'微弱',span:.43,height:1.6,base:0,peaks:2},
+  {name:'通常',span:.85,height:4,base:1,peaks:3},
+  {name:'覚醒',span:.96,height:6,base:2,peaks:3},
+  {name:'暴走',span:1,height:9,base:2.4,peaks:4}
+];
+let spell='', intensity=2;
 for(const [id,m] of Object.entries(spells)) $('spell').add(new Option(m.name,id));
 $('spell').onchange=()=>{spell=$('spell').value;render();};
+auraLevels.forEach(({name},i)=>{
+  const button=document.createElement('button');
+  button.textContent=name;
+  button.onclick=()=>{intensity=i+1;render();};
+  $('strength').append(button);
+});
+function syncAura(){
+  $('spell').value=spell;
+  $('strength').hidden=!spell;
+  Array.from($('strength').children).forEach((b,i)=>b.setAttribute('aria-pressed',i+1===intensity));
+}
 function enchantCanvas(context,root){
   if(!spell) return;
-  const {colors,strokes}=spells[spell];
-  const src=context.getImageData(0,0,32,32),edge=new Map();
-  for(const {x,y,t,q} of cells){
-    if(t<root+2 || !src.data[4*(32*y+x)+3]) continue;
-    edge.set(t,Math.min(edge.get(t)??Infinity,q));
+  const {colors,crest}=spells[spell],level=auraLevels[intensity-1];
+  const image=context.getImageData(0,0,32,32);
+  const solid=cells.map((_,i)=>Boolean(image.data[i*4+3]));
+  const bounds=new Map();
+  for(const [i,{t,q}] of cells.entries()){
+    if(!solid[i] || t<root+2) continue;
+    const limits=bounds.get(t)||[q,q];
+    bounds.set(t,[Math.min(limits[0],q),Math.max(limits[1],q)]);
   }
-  const sections=[...edge.keys()].sort((a,b)=>a-b);
-  if(sections.length<2) return;
-  function point([u,d]){
-    const t=sections[Math.round(u*(sections.length-1))],q=edge.get(t)-d*1.6;
-    return [Math.round((31+t+q)/2),Math.round((31-t+q)/2)];
-  }
-  function dot(x,y,shade){
-    if(x<0||x>31||y<0||y>31)return;
-    context.fillStyle='#'+colors[shade];context.fillRect(x,y,1,1);
-  }
-  // Wet film, frost or reflected light follows the metal itself between anchors.
-  for(let n=0;n<sections.length;n++){
-    const u=n/(sections.length-1), t=sections[n], q=edge.get(t);
-    if(u>.94 || (u>.40 && u<.49) || (u>.74 && u<.81)) continue;
-    const x=(31+t+q)/2,y=(31-t+q)/2;
-    dot(x,y,u<.14?2:0);
-    if(spell==='water' && u>.25 && u<.47) dot(x+1,y,1);
-  }
-  for(const stroke of strokes){
-    let [x,y]=point(stroke[0]);
-    dot(x,y,1);
-    for(let j=1;j<stroke.length;j++){
-      const [tx,ty]=point(stroke[j]),dx=tx-x,dy=ty-y;
-      const steps=Math.max(1,Math.abs(dx),Math.abs(dy)),sx=x,sy=y;
-      for(let k=1;k<=steps;k++){
-        const nx=sx+Math.round(dx*k/steps),ny=sy+Math.round(dy*k/steps);
-        // Bridge diagonal steps with one pixel, including the first contact.
-        if(nx!==x && ny!==y) dot(nx,y,spell==='thunder'?1:0);
-        const shade=(j===stroke.length-1 || (spell==='thunder' && j%2))?2:1;
-        if(spell==='rock' || spell==='ice' || spell==='earth'){
-          const boundary=edge.get(nx-ny);
-          // Fill the space back to its socket; stones and crystals have solid bases.
-          if(boundary!==undefined){
-            let fx=nx,fy=ny;
-            while(fx+fy-31<boundary){
-              dot(fx,fy,0);
-              if((fx+fy)%2===0)fx++;else fy++;
-            }
-          }
-        }
-        dot(nx,ny,shade);
-        if(['rock','ice','flame','earth'].includes(spell) && j<stroke.length-1) dot(nx,ny+1,0);
-        [x,y]=[nx,ny];
+  const start=Math.min(...bounds.keys()),length=Math.max(...bounds.keys())-start;
+  if(!(length>0)) return;
+  const layer=new Int8Array(1024).fill(-1);
+  const rgb=colors.map(hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)));
+  const waves=spell==='water'||spell==='wind';
+  for(const [i,{t,q}] of cells.entries()){
+    if(!bounds.has(t)) continue;
+    const u=(t-start)/length;
+    if(u>level.span) continue;
+    const [left,right]=bounds.get(t);
+    const back=q<(left+right)/2;
+    const d=back?left-q:q-right;
+    const drift=spell==='ice'?.32:spell==='rock'?.20:spell==='thunder'?.50:.72;
+    const along=u-Math.max(0,d-1)*drift/length;
+    if(along<0 && d>0) continue;
+    const phase=Math.max(0,along)/level.span*(level.peaks-(waves?1.25:0))+(back?.08:.54);
+    const p=phase%1;
+    const scale=(back?[.76,1,.60,.91]:[.48,.87,1,.65])[Math.floor(phase)%4];
+    const envelope=Math.min(1,(level.span-u)*7, .25+u*9);
+    const width=(level.base+level.height*scale*crest(p))*envelope;
+    if(solid[i]){
+      if(d===0 && width>.5) layer[i]=width>4?4:2;
+      else if(d<0 && d>=-2 && width>3){
+        for(let k=0;k<3;k++) image.data[4*i+k]=Math.round(image.data[4*i+k]*.68+rgb[2][k]*.32);
       }
+      // A narrow foreground sweep crosses the blade only at high power.
+      if(intensity>=3 && u>.14 && u<.73 && Math.abs(t-start-length*.43+q*.42)<.8)
+        layer[i]=q<=0?4:3;
+      continue;
+    }
+    if(d<=0 || (d>width+1 && !(intensity===1 && d===2 && u>=.12 && u<=.26))) continue;
+    const fraction=d/(width+1);
+    let shade=fraction>.80?1:fraction>.48?2:3;
+    if(spell==='thunder') shade=fraction>.76?1:fraction>.46?2:4;
+    if(spell==='flame') shade=fraction>.71?0:fraction>.45?1:3;
+    if(spell==='ice') shade=p>.68?4:fraction>.6?1:2;
+    if(spell==='water') shade=fraction>.82?3:fraction>.53?2:d===2?1:0;
+    if(spell==='wind'){
+      if(d>2 && fraction<.54 && p>.47) continue;
+      shade=fraction>.80?3:d>2?2:0;
+    }
+    if(spell==='rock') shade=p<.38?1:p>.71?3:2;
+    if(spell==='earth') shade=p<.42?0:fraction>.7?2:1;
+    layer[i]=shade;
+  }
+  // Flood from the original silhouette; reject tips detached by quantisation.
+  const reached=solid.slice(),queue=[];
+  reached.forEach((v,i)=>{if(v)queue.push(i);});
+  for(const i of queue){
+    for(const j of guardNeighbors(i)){
+      if(j>=0 && !reached[j] && layer[j]>=0){reached[j]=true;queue.push(j);}
     }
   }
+  layer.forEach((shade,i)=>{
+    if(shade<0 || !reached[i])return;
+    image.data.set(rgb[shade],4*i);image.data[4*i+3]=255;
+  });
+  context.putImageData(image,0,0);
 }
