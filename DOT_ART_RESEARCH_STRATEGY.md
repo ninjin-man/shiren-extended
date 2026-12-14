@@ -89,3 +89,14 @@
 - [DOT_ART_RULES.md](DOT_ART_RULES.md)：既存の確定描画規則。適用範囲を守る。
 - [DOT_ART_QUALITY_RESEARCH.md](DOT_ART_QUALITY_RESEARCH.md)：実験履歴・技術評価。
 新規会話用：「ninjin-man/shiren-extended の DOT_ART_RESEARCH_STRATEGY.md を最初に読み、最終目的・最新決定・再開地点に従って研究を進めてください。必要な関連資料のみ読み、既存成功例を保護し、実験・採否・次の課題をGitHubに記録してください。」
+
+
+## 10. R001-A 公開例の観察（2026-12-14）
+- **確定 D007：PixelLabのAPIを工房に組み込まない（ユーザー指示）。** 比較・技術研究の対象とする。外部サービス依存の製品化や課金を今回の範囲に含めない。
+- 仮説：原画の画素を縮小するだけでなく、意味のある特徴と材質別の描画規則を目標解像度で再設計することが品質差につながる。
+- 観察1：公式の[写真→ドット絵比較](https://www.pixellab.ai/image-to-pixel-art)。[原画](https://www.pixellab.ai/landing/image-to-pixel-art/scene-pixel-photo.webp)と[結果](https://www.pixellab.ai/landing/image-to-pixel-art/scene-pixel.png)を目視確認。船の位置、大小、遠近、太陽と反射の関係をおおむね保持。水面の細かい写真ノイズを方向のある色面へ置換し、船体の暗い輪郭を強調。色や細部は変化する。これは風景の選抜公開例で、32px剣や16×24人物での成功率を示さない。画素数・色数の実測は未実施。
+- 観察2：[方向変換ガイド](https://www.pixellab.ai/docs/guides/rotating-a-character)の[正面](https://www.pixellab.ai/docs/guides/rotating-a-character/pirate_south.png)と[斜め](https://www.pixellab.ai/docs/guides/rotating-a-character/pirate-south-east.png)を目視確認。帽子、髪、衣装の色と全体の同一性を概ね保持する一方、帽子の形状に差。公式も帽子の不整合と逐次生成の誤差累積を記載。全方向GIFは取得できず未確認。3Dモデルや厳密な部品認識の実装を証明するものではない。
+- 公開仕様：[Resize](https://www.pixellab.ai/docs/tools/resize)はAI再描画と段階的縮小・文章による重要特徴の維持を推奨。[Depth](https://www.pixellab.ai/docs/tools/image-to-image-depth)は深度・形状の誘導、[Guidance](https://www.pixellab.ai/docs/options/guidance)は原画忠実度・画風・深度の誘導を別に扱う。[Inpaint](https://www.pixellab.ai/docs/tools/inpaint)は修正範囲をマスク指定。内部実装、訓練データ、実際の成功率は不明。
+- 工房への仮説：①対象/部位/接続/前後/材質を意味的に記述、②解像度ごとに必須・簡略・省略を判断、③部位別の色面・輪郭・陰影を再描画、④元の特徴・構造・美観を検査し、問題箇所だけ修正。原画忠実性は保持し、形状変更は明示的なデフォルメの範囲に限る。既存基準・実装は変更しない。
+- 次の実験 R001-B（未実施）：同一のオリジナル剣原画と32×32条件で、A 単純縮小＋減色、B 既存工房の適用可能な方式、C 意味構造・特徴優先度を明示した再設計＋画素描画を比較。PixelLabはブラウザで同一原画・サイズの実出力を取得できた場合のみ別比較Dとして追加。原寸・拡大、接続、先端、輪郭、材質、意匠保持、ユーザーの魅力評価、費用・試行・時間を記録。新規出力未取得の現時点では方式の勝敗を判定しない。
+- 今回は公開例の目視と仕様調査のみ。新規生成、数値計測、課金、API/MCP利用、コード変更はなし。公開例を学習素材・ゲーム素材として再配布しない。
