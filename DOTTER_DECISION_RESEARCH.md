@@ -1,5 +1,6 @@
 # ドッターの思考・判断研究 — 実行可能な判断体系（暫定 v0.27）
-2026-12-16 19:32 JST / R003-G5R-27（次回：原作同士の題材横断比較）
+2026-12-17 18:09 JST / 最新記録: R003-G5R-48（第52節） / 次回 R003-G5R-49
+作業ルールは [DOT_ART_RESEARCH_WORK_RULES.md](DOT_ART_RESEARCH_WORK_RULES.md)、再開手順は [DOTTER_RESEARCH_HANDOFF.md](DOTTER_RESEARCH_HANDOFF.md) を参照。研究結果本文は変更しない。
 正本: DOT_ART_RESEARCH_STRATEGY.md（D008/D010/D011を維持）
 状態: 一次資料の根拠に基づく作業仮説。完成技術体系書 DOT_ART_TECHNIQUES.md ではない。プロ全員の唯一の手順とも、シレン画風の習得済み規則とも扱わない。
 
