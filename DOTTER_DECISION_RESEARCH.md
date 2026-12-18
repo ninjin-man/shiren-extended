@@ -1,5 +1,5 @@
-# ドッターの思考・判断研究 — 実行可能な判断体系（暫定 v0.31）
-2026-12-18 10:43 JST / 最新記録: R003-G5R-50（第54節） / 次回 R003-G5R-51
+# ドッターの思考・判断研究 — 実行可能な判断体系（暫定 v0.32）
+2026-12-18 11:37 JST / 最新記録: R003-G5R-52（第56節） / 次回 R003-G5R-53
 作業ルールは [DOT_ART_RESEARCH_WORK_RULES.md](DOT_ART_RESEARCH_WORK_RULES.md)、再開手順は [DOTTER_RESEARCH_HANDOFF.md](DOTTER_RESEARCH_HANDOFF.md) を参照。研究結果本文は変更しない。
 正本: DOT_ART_RESEARCH_STRATEGY.md（D008/D010/D011を維持）
 状態: 一次資料の根拠に基づく作業仮説。完成技術体系書 DOT_ART_TECHNIQUES.md ではない。プロ全員の唯一の手順とも、シレン画風の習得済み規則とも扱わない。
@@ -718,3 +718,13 @@ W05に従い、図解報告書v1.0の旧画像・作成時のローカル描画�
 第53節の樽についてユーザーが横に広がりすぎと指摘。帯の曲線だけを改善し、第16・20・44節の実物理解・比率を反映しきれていなかったW05の適用漏れ。旧候補は不合格。Bossuet Cooperage (https://tbossuet.fr/en/our-range-of-products/brand-new-barrels/) の225L例は高さ95cm、最大径69cm、端面径57cm、Billon (https://www.tonnellerie-billon.com/en/our-range.html) も高さ95cm・最大径69cm。実寸の最大径/高さ約0.73、端面/最大径約0.83。形状・投影には種類差があり、全樽への固定比率ではない。比較の実物寸法図は数値から作図した側面模式図で写真ではない。
 実践：前回の木・金属樽の実PNG（r003_g5r49_png.json、外形26×21、幅/高さ1.24）を維持し、32×32の木・金属・紋章付き木樽を22×28の外形へ再設計（幅/高さ0.79）。中心軸、上下の狭まり、胴の膨らみ、上端面、曲面に沿う帯を共通化。新3案は528不透明px、alpha0/255、左右鏡映差0、相互alpha一致、帯の色と位置一致。透過PNGを保存再読込して画素一致。紋章は外形と帯を維持して追加した意匠例。原寸と5倍比較を直接表示。色数・対称性・比率は美的合格の根拠ではない。蓋の楕円・帯と側面の接続・材質の質感は改善余地。バナナ例は識別の説明で描画実験は未実施。G5R-50は樽の比率と汎用造形方針の修正のみで人物の続きを未実施。次はG5R-51で人物の頭蓋・毛束・顔・姿勢と既存の形状判断を照合。D011未合格、本番コード・既存成功例は無変更。
 新規画像：assets/research/r003_g5r50_png.json、図解報告書の50_barrel.svg。原作・メーカー写真は転載しない。
+
+## 55. R003-G5R-51 失敗試作の再評価（2026-12-18 11:37 JST 追記）
+ユーザー不合格。人体参照不足、腰が低く胴・腕が長い、髪と顔の重なりの破綻、外形と内部構造のalpha不一致。再利用しない。
+
+## 56. R003-G5R-52 人体参照・デフォルメの検証（2026-12-18 11:37 JST）
+原画・AIドット風見本はデザイン資料であり人体寸法や完成ドット絵の絶対基準ではない。実物・専門教材・実ゲームを用途別に照合し、関節の関係を維持し部位別に圧縮する。6頭身固定は撤回。G5R-51はユーザー不合格、G5R-52の24×32診断用ダミーも肩の丸み・量感・姿勢・魅力不足で不合格。素体開発や数値合格を目的にしない。
+- Proko https://www.proko.com/course-lesson/human-proportions-average-figure/ ：Richerの7.5頭身は正面直立の参考、個人差・姿勢・短縮投影は別。CLIP STUDIO https://www.clipstudio.net/how-to-draw/archives/155423 ：2～4頭身の幅、頭部の立体と個性の強調。SLYNYRD https://www.slynyrd.com/blog/2024/3/25/pixelblog-49-realistic-human-anatomy と https://www.slynyrd.com/blog/2019/10/21/pixelblog-22-top-down-character-sprites と https://www.slynyrd.com/blog/2025/3/24/pixelblog-55-top-down-character-animation ：小さいスプライトでは頭部の表情と四肢の動きに必要な画素を配分。6・8頭身は大きな素体の事例。Saint11 https://saint11.art/blog/thoughts_on_low_resolution/ ：画素の意味を選択する。
+- 実写 https://commons.wikimedia.org/wiki/File:Clothed_human_male_front.jpg （Jhenderson777、CC BY-SA 4.0）をブラウザで観察し、肩・肘・骨盤・膝・接地を概算。服で関節は隠れる。写真ローカル保存失敗、図は模式図で実写ではない。SFC実画面 https://www.nintendoblast.com.br/2015/10/blast-from-japan-star-ocean-snes.html を目視。単体スプライトシート取得・原寸測定は未実施。
+- 試作は頭10行、首1行、肩11～12、肘15付近、骨盤17～19、膝24、接地31（0始まり）。最初の腕と腰の接触を見直した。部位色・外形・構造は同一部位マップから生成、alpha完全一致、316不透明px、4近傍連結1、外形16×32、PNG再読込一致。未合格。髪・顔・衣装の仕上げ未実施。原画・AI見本・失敗作・今回の比較をチャット直接表示。次G5R-53は良質な実ゲーム人物の単体を観察し、肩首、胸郭骨盤、頭蓋と髪、自然な姿勢を検証。今回素体を正解として固定しない。D011未合格、既存成功例と本番コードは無変更。
+- 保存: assets/research/r003_g5r52_png.json、図解報告書の52_body.svg。会話添付 g5r52/landmarks.png・comparison.png。第三者画像は転載しない。
