@@ -1,0 +1,203 @@
+{
+  "candidate": {
+    "width": 24,
+    "height": 32,
+    "rows": [
+      "..........nb............",
+      ".......nbBHbnn..........",
+      ".....nbBHHbBBbn.........",
+      "...nnbBHHbBHBBbnn.......",
+      "....nBHhHBbBHHBbBn......",
+      "...nbBHhBBbBHHBBbn......",
+      "....nbBHHBnbBHBBbBbn....",
+      "....nBbBnTbbHBBnbbn.....",
+      ".....nbbTfTnbBBbTbn.....",
+      "......bTfefTTtbTsn......",
+      "......nTteTTTTetsn......",
+      ".......nsTTfTTtskn......",
+      "......krssTTtsrrn.......",
+      ".....nrVVVRRrGYYgn......",
+      "....nJrRRVVrYWMMGgn.....",
+      "...nUjRRrjJgWMMYGnr.....",
+      "...nTnjUUJJjgmGggnRr....",
+      "...kstnJJUUJnjbjnVRr....",
+      "...kTsnjUJJjngYgnVRrr...",
+      "...kgYGnJJJJnGmgnRRrr...",
+      "....nlGgnlgYYglGLknR....",
+      "....kLOnjJgYgnjLkRrn....",
+      ".....nLncJUUJjCkLnr.....",
+      "......ncCjUUJjCicnr.....",
+      ".....ncCicjjnicCcn......",
+      ".....ncCCcnncCicn.......",
+      ".....njgGGgnjgGYgn......",
+      ".....njYgJgnjGgJgn......",
+      ".....nlGJjgnjGJjln......",
+      "....klOOljnklLOln.......",
+      "....kOYGljnklOGYGn......",
+      "....nllllnnnllllnn......"
+    ],
+    "palette": {
+      ".": "00000000",
+      "n": "202b43",
+      "b": "2c4676",
+      "B": "4169a2",
+      "H": "6595ce",
+      "h": "a3c9ec",
+      "k": "49373c",
+      "s": "a66d53",
+      "t": "d89c72",
+      "T": "f6c99f",
+      "f": "ffe2be",
+      "e": "243449",
+      "w": "f7f0d7",
+      "r": "6b2c36",
+      "R": "a83d3b",
+      "V": "d85d4d",
+      "g": "866034",
+      "G": "c5984d",
+      "Y": "f4d483",
+      "m": "5b6577",
+      "M": "9aabba",
+      "W": "dae0df",
+      "j": "263650",
+      "J": "405b8e",
+      "U": "668bc0",
+      "c": "9b9eaa",
+      "C": "d6d4ce",
+      "i": "eee8d8",
+      "l": "5a413a",
+      "L": "885d42",
+      "O": "b98750"
+    },
+    "rgba_sha256": "b72e6d413d56529da01f072491a27d0f8046503b3ef0338b1eeba85779ee6751",
+    "status": "diagnostic candidate, not approved"
+  },
+  "experiments": [
+    {
+      "name": "毛束の谷",
+      "points": [
+        [
+          14,
+          2
+        ],
+        [
+          13,
+          3
+        ],
+        [
+          14,
+          3
+        ],
+        [
+          13,
+          4
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          13,
+          5
+        ],
+        [
+          12,
+          6
+        ],
+        [
+          12,
+          7
+        ],
+        [
+          13,
+          8
+        ],
+        [
+          14,
+          9
+        ]
+      ],
+      "replacement": "4a495a"
+    },
+    {
+      "name": "腕と胴の境界",
+      "points": [
+        [
+          14,
+          15
+        ],
+        [
+          14,
+          16
+        ],
+        [
+          15,
+          17
+        ],
+        [
+          16,
+          17
+        ],
+        [
+          14,
+          18
+        ],
+        [
+          15,
+          18
+        ],
+        [
+          14,
+          19
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          16,
+          19
+        ]
+      ],
+      "replacement": "634131"
+    },
+    {
+      "name": "靴の上面",
+      "points": [
+        [
+          9,
+          28
+        ],
+        [
+          10,
+          28
+        ],
+        [
+          11,
+          28
+        ],
+        [
+          16,
+          28
+        ],
+        [
+          14,
+          29
+        ],
+        [
+          15,
+          29
+        ],
+        [
+          16,
+          29
+        ],
+        [
+          17,
+          29
+        ]
+      ],
+      "replacement": "7b797b"
+    }
+  ]
+}
