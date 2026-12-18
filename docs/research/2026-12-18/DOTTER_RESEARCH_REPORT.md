@@ -92,6 +92,11 @@
 
 ![図13](figures/13_hero_steps.svg)
 
+
+### G5R-54 実ゲーム3作品の人物比較（2026-12-18 12:52 JST（会話開始時刻））
+資料（libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System / Named_Snaps、256×224実画面）：[シレン](https://github.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/blob/master/Named_Snaps/Fushigi%20no%20Dungeon%202%20-%20Fuurai%20no%20Shiren%20(Japan).png) blob f51d3a59e5db65359c3685ee0fb4171703a0c709、[スターオーシャン](https://github.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/blob/master/Named_Snaps/Star%20Ocean%20(Japan).png) blob 38487ceb87d3688e6c87c5936c75a51f95693f62、[テイルズ オブ ファンタジア](https://github.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/blob/master/Named_Snaps/Tales%20of%20Phantasia%20(Japan).png) blob 3c7b8887ff25db27e81e27b9024c19249e8020ff。比較用切出し範囲は順に (110,97,36,34)、(114,104,28,32)、(114,105,28,30)（x,y,w,h）。背景込み、6倍最近傍、原寸併記。ソースPNGを取得して観察、画素データを転記して比較図を再構成。転記後の全画素同一性を独立検証していない。単体透過スプライトではなく視点・装備・姿勢・人物が揃っていない。テイルズ中央人物の向き・同定は未確定。厳密な頭身・色数・作品間優劣は未測定。
+今回の観察では、笠・髪の形と内部の明暗境界、衣服の重なり、靴の接地を比較。外周線だけでなく内部色面の曲線・斜線を立体の方向に揃える。実物の骨格と関節関係を保ちつつ、俯瞰の短縮とデフォルメの短縮を区別する。原画・AI見本はデザイン資料であり人体寸法の正解ではない。作品ごとの固定比率や優劣は未確定。詳細は[判断研究書第57節](../../../DOTTER_DECISION_RESEARCH.md)。新規完成人物への実証は未完了。
+
 ## 12 評価と次の研究
 確認済み：整数画素描画、透過、PNG保存・再読込、対称構造と明暗の分離、外形固定比較。ユーザー評価済み剣と丸盾の改善例を維持する。
 

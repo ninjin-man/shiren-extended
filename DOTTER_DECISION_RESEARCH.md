@@ -1,5 +1,5 @@
-# ドッターの思考・判断研究 — 実行可能な判断体系（暫定 v0.32）
-2026-12-18 11:37 JST / 最新記録: R003-G5R-52（第56節） / 次回 R003-G5R-53
+# ドッターの思考・判断研究 — 実行可能な判断体系（暫定 v0.33）
+2026-12-18 12:52 JST（会話開始時刻） / 最新記録: R003-G5R-54（第57節） / 次回 R003-G5R-55
 作業ルールは [DOT_ART_RESEARCH_WORK_RULES.md](DOT_ART_RESEARCH_WORK_RULES.md)、再開手順は [DOTTER_RESEARCH_HANDOFF.md](DOTTER_RESEARCH_HANDOFF.md) を参照。研究結果本文は変更しない。
 正本: DOT_ART_RESEARCH_STRATEGY.md（D008/D010/D011を維持）
 状態: 一次資料の根拠に基づく作業仮説。完成技術体系書 DOT_ART_TECHNIQUES.md ではない。プロ全員の唯一の手順とも、シレン画風の習得済み規則とも扱わない。
@@ -728,3 +728,13 @@ W05に従い、図解報告書v1.0の旧画像・作成時のローカル描画�
 - 実写 https://commons.wikimedia.org/wiki/File:Clothed_human_male_front.jpg （Jhenderson777、CC BY-SA 4.0）をブラウザで観察し、肩・肘・骨盤・膝・接地を概算。服で関節は隠れる。写真ローカル保存失敗、図は模式図で実写ではない。SFC実画面 https://www.nintendoblast.com.br/2015/10/blast-from-japan-star-ocean-snes.html を目視。単体スプライトシート取得・原寸測定は未実施。
 - 試作は頭10行、首1行、肩11～12、肘15付近、骨盤17～19、膝24、接地31（0始まり）。最初の腕と腰の接触を見直した。部位色・外形・構造は同一部位マップから生成、alpha完全一致、316不透明px、4近傍連結1、外形16×32、PNG再読込一致。未合格。髪・顔・衣装の仕上げ未実施。原画・AI見本・失敗作・今回の比較をチャット直接表示。次G5R-53は良質な実ゲーム人物の単体を観察し、肩首、胸郭骨盤、頭蓋と髪、自然な姿勢を検証。今回素体を正解として固定しない。D011未合格、既存成功例と本番コードは無変更。
 - 保存: assets/research/r003_g5r52_png.json、図解報告書の52_body.svg。会話添付 g5r52/landmarks.png・comparison.png。第三者画像は転載しない。
+
+
+## 57. R003-G5R-53/54 実ゲーム3作の画素比較・内部境界と立体（2026-12-18 12:52 JST（会話開始時刻））
+G5R-53の自作模式図を実ゲーム完成品の証拠とする方法は不適切で、主観スコアも採用しない。G5R-54では実画面を取得し人物部分を比較。原画・AI見本はデザイン参考に限定。目的は未知のオリジナル人物に使える描画判断の抽出であり、3作品の模倣や分類を目的にしない。
+資料（libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System / Named_Snaps、256×224実画面）：[シレン](https://github.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/blob/master/Named_Snaps/Fushigi%20no%20Dungeon%202%20-%20Fuurai%20no%20Shiren%20(Japan).png) blob f51d3a59e5db65359c3685ee0fb4171703a0c709、[スターオーシャン](https://github.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/blob/master/Named_Snaps/Star%20Ocean%20(Japan).png) blob 38487ceb87d3688e6c87c5936c75a51f95693f62、[テイルズ オブ ファンタジア](https://github.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/blob/master/Named_Snaps/Tales%20of%20Phantasia%20(Japan).png) blob 3c7b8887ff25db27e81e27b9024c19249e8020ff。比較用切出し範囲は順に (110,97,36,34)、(114,104,28,32)、(114,105,28,30)（x,y,w,h）。背景込み、6倍最近傍、原寸併記。ソースPNGを取得して観察、画素データを転記して比較図を再構成。転記後の全画素同一性を独立検証していない。単体透過スプライトではなく視点・装備・姿勢・人物が揃っていない。テイルズ中央人物の向き・同定は未確定。厳密な頭身・色数・作品間優劣は未測定。
+- シレン：広い笠の曲面（中央の広い明色と下側・外周の暗色）、小さな顔、装備と身体の遮蔽、足の明暗を観察。笠の幅を頭蓋の幅と同一視しない。盾やポーズによる外形変化を体型と混同しない。
+- スターオーシャン：青灰色の髪は連続する明暗の帯と方向を持ち、顔の肌色との境界が意味を作る。身体は暗色境界と肌・衣装の色面で重なりを伝える。靴の左右と接地が判別しやすい。
+- テイルズ：髪の広い明色と暗い溝、衣服のまとまった色面を観察。人物の方向・装飾の違いを画風の違いと断定しない。
+- 一般理論：[SLYNYRD 人体](https://www.slynyrd.com/blog/2024/3/25/pixelblog-49-realistic-human-anatomy)、[トップダウン人物](https://www.slynyrd.com/blog/2019/10/21/pixelblog-22-top-down-character-sprites)、[Saint11 色面](https://saint11.art/pixel_art_articles/article2/)、[陰影](https://saint11.art/pixel_art_articles/article4/)、[低解像度](https://saint11.art/blog/thoughts_on_low_resolution/)、[Cure](https://pixeljoint.com/forum/forum_posts.asp?TID=11299)、[Derek Yu](https://derekyu.com/makegames/pixelart.html)。人体の実物構造・俯瞰による短縮・デフォルメによる短縮を区別する。顔・手・靴の情報配分は部位・用途・解像度で決める。輪郭線を全境界に付けると分節過多になる場合がある。外周の曲線・斜線と内部の明暗境界を同じ立体の方向に従わせる。単独画素はノイズになり得るが目や反射など意味があれば残す。
+- 今回の成果は観察と判断仮説。図解の同一外形・色面配置例は説明用で原作データではない。新規完成人物・同一条件の複数人物比較・透過単体抽出・独立評価・D011合格はなし。第三者画像をGitHubへ転載せず出典と再取得範囲のみ保存。次は同視点の複数人物の単体資料を照合し、原画の個性と人体の構造を保つ実画素人物で検証する。既存成功例・本番コード・公開URL無変更。
