@@ -1,5 +1,5 @@
-# ドッターの思考・判断研究 — 実行可能な判断体系（暫定 v0.43）
-2026-12-19 22:38 JST / 最新記録 R003-G5R-64（第67節）
+# ドッターの思考・判断研究 — 実行可能な判断体系（暫定 v0.44）
+2026-12-19 22:42 JST / 最新記録 R003-G5R-65（第68節）
 作業ルールは [DOT_ART_RESEARCH_WORK_RULES.md](DOT_ART_RESEARCH_WORK_RULES.md)、再開手順は [DOTTER_RESEARCH_HANDOFF.md](DOTTER_RESEARCH_HANDOFF.md) を参照。研究結果本文は変更しない。
 正本: DOT_ART_RESEARCH_STRATEGY.md（D008/D010/D011を維持）
 状態: 一次資料の根拠に基づく作業仮説。完成技術体系書 DOT_ART_TECHNIQUES.md ではない。プロ全員の唯一の手順とも、シレン画風の習得済み規則とも扱わない。
@@ -802,3 +802,6 @@ W05/W06/W07を適用。画像生成AIは不使用。元のSO背景付きRGB切�
 
 ## 67. G5R-64 ダンジョン内の盾の位置と中心軸
 2026-12-19 22:38 JST G5R-64。前回参照の白い部分はコッパと重なるため盾位置の根拠から外す。zoiteki/shiren-1 content/images/screenshots/f12.png、f15.png を(112,97)から32角で比較。顔・胴を含むx9–20 y11–21の132画素一致。両者の盾は画面右の袖に重なる。歩幅が違う前回の試作に対する配置は推定。前回の盾は外形中心x24.5（一段のみ25）、紋章x24。今回はx22–30 y11–24、全14行の輪郭をx26で左右対称にし、紋章と下端も合わせた。前髪2条件とも盾なし人物は前回とRGBA一致。shield64.png、G5R64.zip。全身は未合格、D011維持。
+
+## 68. G5R-65 静止姿勢の足元と胴の中心
+2026-12-19 22:42 JST G5R-65。12F・15Fの静止姿勢を基準に歩幅の残った前回を修正。左上(112,97)の32角で靴の青系・ハイライトはx9–13と18–22、y24–27。初代トルネコ1階も左右の靴の明部下端がy27。libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System / Named_Snaps / Torneko no Daibouken - Fushigi no Dungeon (Japan).png blob efafe2b19f748f34648c37698effbc90f470da86。同じ高さと胴の中心を参考にし足幅はシレン基準。試作の影なし輪郭下端は左30右27→両方28。裾・帯・腕を調整、目の明部を(19,11)に。盾RGBA維持。stance65.png、G5R65.zip。全身の評価は未確定、D011維持。
