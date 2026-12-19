@@ -1,5 +1,5 @@
-# ドッターの思考・判断研究 — 実行可能な判断体系（暫定 v0.44）
-2026-12-19 22:42 JST / 最新記録 R003-G5R-65（第68節）
+# ドッターの思考・判断研究 — 実行可能な判断体系（暫定 v0.45）
+2026-12-19 22:47 JST / 最新記録 R003-G5R-66（第69節）
 作業ルールは [DOT_ART_RESEARCH_WORK_RULES.md](DOT_ART_RESEARCH_WORK_RULES.md)、再開手順は [DOTTER_RESEARCH_HANDOFF.md](DOTTER_RESEARCH_HANDOFF.md) を参照。研究結果本文は変更しない。
 正本: DOT_ART_RESEARCH_STRATEGY.md（D008/D010/D011を維持）
 状態: 一次資料の根拠に基づく作業仮説。完成技術体系書 DOT_ART_TECHNIQUES.md ではない。プロ全員の唯一の手順とも、シレン画風の習得済み規則とも扱わない。
@@ -805,3 +805,6 @@ W05/W06/W07を適用。画像生成AIは不使用。元のSO背景付きRGB切�
 
 ## 68. G5R-65 静止姿勢の足元と胴の中心
 2026-12-19 22:42 JST G5R-65。12F・15Fの静止姿勢を基準に歩幅の残った前回を修正。左上(112,97)の32角で靴の青系・ハイライトはx9–13と18–22、y24–27。初代トルネコ1階も左右の靴の明部下端がy27。libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System / Named_Snaps / Torneko no Daibouken - Fushigi no Dungeon (Japan).png blob efafe2b19f748f34648c37698effbc90f470da86。同じ高さと胴の中心を参考にし足幅はシレン基準。試作の影なし輪郭下端は左30右27→両方28。裾・帯・腕を調整、目の明部を(19,11)に。盾RGBA維持。stance65.png、G5R65.zip。全身の評価は未確定、D011維持。
+
+## 69. G5R-66 正面と俯瞰の見え方
+2026-12-19 22:47 JST G5R-66。第68節と同じ実画面をx15.5軸で左右RGB比較。顔中央x10–21 y9–14で初代トルネコ36/36、シレン12F・15F各10/36。足元x9–22 y25–27は順に20/21、21/21。遮蔽・色・装備も含み角度の度数を示さない。正面素体を左右反転一致で試作し前髪と顔を上下1pxずつ比較。頭頂と襟を残す中間y11を仮採用。髪、肩当て、盾を加えても目位置と足元固定。盾と靴は第68節維持。front66.png、angle66.png、G5R66.zip。未合格、D011維持。
