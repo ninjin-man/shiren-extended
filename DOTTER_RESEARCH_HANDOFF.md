@@ -1,9 +1,12 @@
 # ドット絵工房 — 最新研究引継書
-2026-12-21 07:04 JST / v3.28
+2026-12-21 08:32 JST / v3.29
 対象: ninjin-man/shiren-extended / main
-**G5R-99 横歩行の腕の簡易骨格（第87節）**
+**G5R-100 後ろ髪と奥の肩（第88節）**
 
 ## 最新の引継ぎ（最優先）
+2026-12-21 08:32 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第88節。99の後ろ髪だけ変更、未承認。ライブラリ G5R100.gif、G5R100.html、G5R100.zip（reference/roseref.png、walk99.png、walk100.png）。次は髪の戻りと左向き3→4、6→7の右上腕。82・87C・96・99は保持。
+
+## G5R-99
 2026-12-21 07:04 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第87節。96の腕のみ簡易3D骨格から描画。G5R99.html、G5R99.gif、G5R99.png、G5R99.zip。試作未承認。82・87C・96を保護。次は左向き2・3・6の肩の起点と脇を重点確認。
 
 ## G5R-98
