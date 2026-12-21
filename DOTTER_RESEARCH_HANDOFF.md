@@ -1,9 +1,18 @@
 # ドット絵工房 — 最新研究引継書
-2026-12-21 21:51 JST / v3.37
+2026-12-21 22:04 JST / v3.38
 対象: ninjin-man/shiren-extended / main
-**G5R-111 準備済み。次は髪なし・衣装なしの3D素体。**
+**G5R-111 静止素体試作済み。未承認。**
 
 ## 最新の引継ぎ（最優先）
+2026-12-21 22:04 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第102節参照。新三面図と比較し後頭部のくぼみ・首の帯を修正。次は111の横顔の目の奥行き、耳の内部・外形と脇を調整し、静止素体を比較。骨格と接地・変形を検証後、衣装→髪→装飾→歩行→2D。旧成功例保持。LibraryのZIP内ref.pngが原画。無地GLB、着色HTML。iPhone実機未確認。
+
+- G5R111.glb　libfile_56a0f3545b9c81918b239086eb7bebd1
+- G5R111.html　libfile_668e7ef5dee08191a45c8c10a825893b
+- G5R111.mp4　libfile_e8568638cdd08191a42948eabc28e938
+- G5R111.png　libfile_03fbbe2b94348191b39217d7ad7bf4d0
+- G5R111.zip　libfile_07ac967ee0e48191be6577fb747878c1
+
+## 111開始前の手順（履歴）
 
 2026-12-21 21:51 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第96〜101節、[総索引](DOTTER_RESEARCH_INDEX.md)、[作業ルール](DOT_ART_RESEARCH_WORK_RULES.md)。以下を旧版の次工程より優先する。
 
