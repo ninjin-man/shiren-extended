@@ -1,9 +1,12 @@
 # ドット絵工房 — 最新研究引継書
-2026-12-21 13:36 JST / v3.34
+2026-12-21 15:12 JST / v3.35
 対象: ninjin-man/shiren-extended / main
-**G5R-105 原案視点の再現（第93節）**
+**G5R-106 三面図からの制作（第94節）**
 
 ## 最新の引継ぎ（最優先）
+2026-12-21 15:12 JST　[総索引](DOTTER_RESEARCH_INDEX.md)・[判断研究書](DOTTER_DECISION_RESEARCH.md)第94節。三面図計測から開始。素材名・参考投稿と7工程は総索引。105の原案視点と101の波、87Cは保存。
+
+## G5R-105
 2026-12-21 13:36 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第93節。104の形は不採用。105は原案の視点優先の静止試作。ライブラリ G5R105.html、G5R105.png、G5R105.glb、G5R105.blend、G5R105.zip（concept.png、prev.png、v20.png、geometry.js、fit.py、bake.js）。次は初期視点の一致を維持しつつ、横と背面の形・UVの境界を改善。歩行前に造形評価。101保持。
 
 ## G5R-104
