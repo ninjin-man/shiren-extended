@@ -1,9 +1,12 @@
 # ドット絵工房 — 最新研究引継書
-2026-12-21 08:38 JST / v3.30
+2026-12-21 09:24 JST / v3.31
 対象: ninjin-man/shiren-extended / main
-**G5R-101 後ろ髪の波（第89節）**
+**G5R-102 XYZ・光源と8方向切り出し（第90節）**
 
 ## 最新の引継ぎ（最優先）
+2026-12-21 09:24 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第90節。101好評、保護。102は簡易立体試作。ライブラリ G5R102.html、G5R102.gif、G5R102_8dir.png、G5R102.zip（roseref.png、walk101.png、model.js、single.png、8方向版）。次は101と同角度で顔・髪の情報量と足裏接地を照合。人物固定光とワールド固定光を区別する。
+
+## G5R-101
 2026-12-21 08:38 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第89節。100の後ろ髪を距離で遅れる波に変更。未承認。ライブラリ G5R101.gif、G5R101.html、G5R101.zip（reference/roseref.png、walk100.png、walk101.png）。次は毛先の戻りと旧3→4、6→7に相当する右上腕。過去版保持。
 
 ## G5R-100
