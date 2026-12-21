@@ -1,6 +1,6 @@
 # ドット絵工房　研究結果と参考資料の総索引
 
-2026-12-21 15:11 JST　初版。G5R-105までの履歴と106の出発点。最新判断は[最新引継書](DOTTER_RESEARCH_HANDOFF.md)、実測と反証は[判断研究書](DOTTER_DECISION_RESEARCH.md)、提示・比較手順は[作業ルール](DOT_ART_RESEARCH_WORK_RULES.md)を参照する。
+2026-12-21 15:11 JST　初版。2026-12-21 15:25 JST 更新。第95節まで。最新判断は[最新引継書](DOTTER_RESEARCH_HANDOFF.md)、実測と反証は[判断研究書](DOTTER_DECISION_RESEARCH.md)、提示・比較手順は[作業ルール](DOT_ART_RESEARCH_WORK_RULES.md)を参照する。
 
 ## 何を継承するか
 
@@ -16,7 +16,7 @@
 |77–84|クレス、ミント、アーチェなどから両目の露出と胴の向きを個別に扱う。奥腕の見えない点は未知。93の動きと不自然な切れ、94の肩のずれを混同しない。肩から袖・手、腰から脚・靴を一周追う。|
 |85–89|96の土台を9層に分離。99で肩中心約0.9px、肩当て4px、袖口7px。100の区間切替は不採用。101の距離依存の波は好評。8姿勢×2の16枚、各50ms。肩中心と布、連結と伝播を分ける。|
 |90–93|102のXYZ・光源比較は有効。103・104の造形は不採用。AI原案が造形基準。105は原案方向で輪郭IoU 0.96889、側面の色伸びと背面は未解決。照明の焼き込みに注意。|
-|94以降|素体と着衣の三面図を計測し、ローポリ全身を動かしてから造形を詰める。105を投影比較用に保存。|
+|94–95|素体と着衣の三面図を計測し、ローポリ全身を動かしてから造形を詰める。105を投影比較用に保存。106は23ボーンで8方向×16コマを試作。造形と部位別の時間変化は未承認。|
 
 本表は要点。棄却例や実測表は下の全節索引から原文を引く。D011の合格・シレン研究の終了は宣言しない。本人の評価、プログラム検査、仮説は別記する。
 
@@ -143,6 +143,8 @@
 - [91. G5R-103 立体デザインを現代的なアニメ調に変更](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L949)
 - [92. G5R-104 AI原案の静止立体](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L953)
 - [93. G5R-105 原案視点での一致を優先](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L956)
+- [94. G5R-106 三面図からリグを先行する方針](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L959)
+- [95. G5R-106 三面図から着衣歩行と32角までの検証](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L962)
 
 ## 既存資料の外部参照先
 
