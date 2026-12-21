@@ -1,6 +1,6 @@
 # ドット絵工房　研究結果と参考資料の総索引
 
-2026-12-21 15:11 JST　初版。2026-12-21 22:27 JST 更新。第103節まで。G5R-112はエスプレッソ制服の静止試作。袖・手・脚、横顔、変形は未解決。最新判断は[最新引継書](DOTTER_RESEARCH_HANDOFF.md)、実測と反証は[判断研究書](DOTTER_DECISION_RESEARCH.md)、提示・比較手順は[作業ルール](DOT_ART_RESEARCH_WORK_RULES.md)を参照する。
+2026-12-21 15:11 JST　初版。2026-12-21 22:39 JST 更新。第104節まで。G5R-113は髪とリボンの静止試作。根元の継ぎ目と横顔に課題。最新判断は[最新引継書](DOTTER_RESEARCH_HANDOFF.md)、実測と反証は[判断研究書](DOTTER_DECISION_RESEARCH.md)、提示・比較手順は[作業ルール](DOT_ART_RESEARCH_WORK_RULES.md)を参照する。
 
 ## 何を継承するか
 
