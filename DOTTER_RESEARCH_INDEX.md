@@ -1,6 +1,6 @@
 # ドット絵工房　研究結果と参考資料の総索引
 
-2026-12-21 15:11 JST　初版。2026-12-21 21:51 JST 更新。第101節まで。最新判断は[最新引継書](DOTTER_RESEARCH_HANDOFF.md)、実測と反証は[判断研究書](DOTTER_DECISION_RESEARCH.md)、提示・比較手順は[作業ルール](DOT_ART_RESEARCH_WORK_RULES.md)を参照する。
+2026-12-21 15:11 JST　初版。2026-12-21 22:04 JST 更新。第102節まで。G5R-111は新三面図の静止素体を作成、横顔・耳・変形が未解決。最新判断は[最新引継書](DOTTER_RESEARCH_HANDOFF.md)、実測と反証は[判断研究書](DOTTER_DECISION_RESEARCH.md)、提示・比較手順は[作業ルール](DOT_ART_RESEARCH_WORK_RULES.md)を参照する。
 
 ## 何を継承するか
 
