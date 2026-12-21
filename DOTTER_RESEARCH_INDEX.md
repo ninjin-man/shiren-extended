@@ -1,6 +1,6 @@
 # ドット絵工房　研究結果と参考資料の総索引
 
-2026-12-21 15:11 JST　初版。2026-12-21 15:25 JST 更新。第95節まで。最新判断は[最新引継書](DOTTER_RESEARCH_HANDOFF.md)、実測と反証は[判断研究書](DOTTER_DECISION_RESEARCH.md)、提示・比較手順は[作業ルール](DOT_ART_RESEARCH_WORK_RULES.md)を参照する。
+2026-12-21 15:11 JST　初版。2026-12-21 21:51 JST 更新。第101節まで。最新判断は[最新引継書](DOTTER_RESEARCH_HANDOFF.md)、実測と反証は[判断研究書](DOTTER_DECISION_RESEARCH.md)、提示・比較手順は[作業ルール](DOT_ART_RESEARCH_WORK_RULES.md)を参照する。
 
 ## 何を継承するか
 
@@ -17,6 +17,10 @@
 |85–89|96の土台を9層に分離。99で肩中心約0.9px、肩当て4px、袖口7px。100の区間切替は不採用。101の距離依存の波は好評。8姿勢×2の16枚、各50ms。肩中心と布、連結と伝播を分ける。|
 |90–93|102のXYZ・光源比較は有効。103・104の造形は不採用。AI原案が造形基準。105は原案方向で輪郭IoU 0.96889、側面の色伸びと背面は未解決。照明の焼き込みに注意。|
 |94–95|素体と着衣の三面図を計測し、ローポリ全身を動かしてから造形を詰める。105を投影比較用に保存。106は23ボーンで8方向×16コマを試作。造形と部位別の時間変化は未承認。|
+|96–98|107Aは固定顔の比較のみ。107Bで後ろ髪9列、108で膝と体幹を検証。可動参考として保持。|
+|99–101|109・110は静止形状。線の問題から素体先行へ。111は髪なしの素体と衣装のAI三面図まで。原本は最新引継書参照。|
+
+追加参考　[Ameli3／あれいら](https://note.com/ameli3)の[3D髪型のつくり方とヒミツ](https://note.com/ameli3/n/n1a7f4a4abea9)。第97・100節で参照。
 
 本表は要点。棄却例や実測表は下の全節索引から原文を引く。D011の合格・シレン研究の終了は宣言しない。本人の評価、プログラム検査、仮説は別記する。
 
@@ -145,6 +149,12 @@
 - [93. G5R-105 原案視点での一致を優先](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L956)
 - [94. G5R-106 三面図からリグを先行する方針](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L959)
 - [95. G5R-106 三面図から着衣歩行と32角までの検証](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L962)
+- [96. G5R-107A 頭部を描き直した対照実験](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L975)
+- [97. G5R-107B 後ろ髪の連動](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L978)
+- [98. G5R-108 骨格による側面姿勢の確認](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L981)
+- [99. G5R-109 静止三面図に対する形状調整](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L984)
+- [100. G5R-110 髪の造形と線の問題](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L996)
+- [101. G5R-111 着手前のAI設計画像と位置合わせ](https://github.com/ninjin-man/shiren-extended/blob/main/DOTTER_DECISION_RESEARCH.md#L1000)
 
 ## 既存資料の外部参照先
 
