@@ -1,9 +1,18 @@
 # ドット絵工房 — 最新研究引継書
-2026-12-21 22:04 JST / v3.38
+2026-12-21 22:27 JST / v3.39
 対象: ninjin-man/shiren-extended / main
-**G5R-111 静止素体試作済み。未承認。**
+**G5R-112 制服の静止試作済み。未承認。**
 
 ## 最新の引継ぎ（最優先）
+2026-12-21 22:27 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第103節。ユーザー指示で111の姿勢を保ち衣装を先行。ZIP内のuniform.png・ref.png・data.npzとdress.pyを使用。次は袖と手・脚の太さ、腰帯と裾、靴、横顔・耳の差を比較し改善。髪→装飾→歩行→2D。歩行前に骨格・接地・変形・干渉検証が必要。旧版保持。
+
+- G5R112.glb　libfile_bd7934f8d8588191b0e850931ccf5b81
+- G5R112.html　libfile_412ee687ffe08191b503ab0abd08144e
+- G5R112.mp4　libfile_afa48329fae48191b52be27fc9e8c99d
+- G5R112.png　libfile_4bff77e076f48191b216d59639d29294
+- G5R112.zip　libfile_1f67a75e0c0481919503f901af37815c
+
+## 111の素体（履歴）
 2026-12-21 22:04 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第102節参照。新三面図と比較し後頭部のくぼみ・首の帯を修正。次は111の横顔の目の奥行き、耳の内部・外形と脇を調整し、静止素体を比較。骨格と接地・変形を検証後、衣装→髪→装飾→歩行→2D。旧成功例保持。LibraryのZIP内ref.pngが原画。無地GLB、着色HTML。iPhone実機未確認。
 
 - G5R111.glb　libfile_56a0f3545b9c81918b239086eb7bebd1
