@@ -1,9 +1,19 @@
 # ドット絵工房 — 最新研究引継書
-2026-12-21 22:27 JST / v3.39
+2026-12-21 22:39 JST / v3.40
 対象: ninjin-man/shiren-extended / main
-**G5R-112 制服の静止試作済み。未承認。**
+**G5R-113 髪とリボンの静止試作済み。未承認。**
 
 ## 最新の引継ぎ（最優先）
+2026-12-21 22:39 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第104節。112を保持して髪と飾りを追加。ユーザーは今回不合格なら方法を変える意向。G5R113_hair.pngで原画・110・113、G5R113.pngで原画・112・113・無地を比較。未承認のまま歩行へ進めない。ZIP内hair.pngが髪の資料、old.pngが110比較用、hair.pyが生成処理。残課題は後頭部の根元、毛先の太さ、横顔の目とリボン。既存版を維持。
+
+- G5R113.png　libfile_5a78351e993081919683234585dedd6d
+- G5R113_hair.png　libfile_6f25c1d22444819195e8eebeef7f630b
+- G5R113.glb　libfile_8cf7d77849f8819189b29a668ff6486e
+- G5R113.html　libfile_c94399e5f4448191934be33dc576a19b
+- G5R113.zip　libfile_79edeb1a36088191902c4cba37255d7b
+- G5R113.mp4　libfile_179b321d49ec8191acab003f2617ac82
+
+## 112の制服（履歴）
 2026-12-21 22:27 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第103節。ユーザー指示で111の姿勢を保ち衣装を先行。ZIP内のuniform.png・ref.png・data.npzとdress.pyを使用。次は袖と手・脚の太さ、腰帯と裾、靴、横顔・耳の差を比較し改善。髪→装飾→歩行→2D。歩行前に骨格・接地・変形・干渉検証が必要。旧版保持。
 
 - G5R112.glb　libfile_bd7934f8d8588191b0e850931ccf5b81
