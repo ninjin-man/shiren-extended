@@ -1,9 +1,12 @@
 # ドット絵工房 — 最新研究引継書
-2026-12-21 13:11 JST / v3.32
+2026-12-21 13:22 JST / v3.33
 対象: ninjin-man/shiren-extended / main
-**G5R-103 立体のアニメ調デザイン（第91節）**
+**G5R-104 AI原案の静止3Dモデル（第92節）**
 
 ## 最新の引継ぎ（最優先）
+2026-12-21 13:22 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第92節。最新基準は103後に好評だったAI原案。104は静止モデル試作。ライブラリ G5R104.html、G5R104.png、G5R104.glb、G5R104.blend、G5R104.zip（concept.png、prev.png、make.js、viewer、pack.py）。今後は原案と顔・髪の厚みを比較し、歩行には別途リグが必要。101保持。
+
+## G5R-103
 2026-12-21 13:11 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第91節。101と102保持。103は未承認。ライブラリ G5R103.html、G5R103.gif、G5R103.png、G5R103_8dir.png、G5R103.zip（roseref.png、old.js、model.js、hero.png、single.png）。次は背面の毛束、斜めの奥目と接地を同角度比較。
 
 ## G5R-102
