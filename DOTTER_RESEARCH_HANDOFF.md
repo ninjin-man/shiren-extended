@@ -1,9 +1,12 @@
 # ドット絵工房 — 最新研究引継書
-2026-12-21 13:22 JST / v3.33
+2026-12-21 13:36 JST / v3.34
 対象: ninjin-man/shiren-extended / main
-**G5R-104 AI原案の静止3Dモデル（第92節）**
+**G5R-105 原案視点の再現（第93節）**
 
 ## 最新の引継ぎ（最優先）
+2026-12-21 13:36 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第93節。104の形は不採用。105は原案の視点優先の静止試作。ライブラリ G5R105.html、G5R105.png、G5R105.glb、G5R105.blend、G5R105.zip（concept.png、prev.png、v20.png、geometry.js、fit.py、bake.js）。次は初期視点の一致を維持しつつ、横と背面の形・UVの境界を改善。歩行前に造形評価。101保持。
+
+## G5R-104
 2026-12-21 13:22 JST　[判断研究書](DOTTER_DECISION_RESEARCH.md)第92節。最新基準は103後に好評だったAI原案。104は静止モデル試作。ライブラリ G5R104.html、G5R104.png、G5R104.glb、G5R104.blend、G5R104.zip（concept.png、prev.png、make.js、viewer、pack.py）。今後は原案と顔・髪の厚みを比較し、歩行には別途リグが必要。101保持。
 
 ## G5R-103
